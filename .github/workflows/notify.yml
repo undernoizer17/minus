@@ -1,0 +1,22 @@
+name: Ειδοποιήσεις
+on:
+  schedule:
+    - cron: '23 0 * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Στείλε δοκιμαστική ειδοποίηση
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node notify.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TEST: ${{ inputs.test }}
