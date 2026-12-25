@@ -16,7 +16,7 @@ button,select{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid
 .ranges{display:flex;gap:6px;margin-bottom:8px}.ranges button{flex:1;padding:6px}
 .ranges button.on{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
 form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;justify-content:flex-end}input{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}form button{grid-column:1/-1}
-tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}#top table{margin-top:8px}
+tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}#top table,#trend table{margin-top:8px}label.check{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.picks label{flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;color:var(--fg);font-size:14px}.picks input{width:18px;height:18px}#save{width:100%;margin-bottom:8px}
 #buys button{padding:2px 8px}#buys table{margin-bottom:8px}
 #tip{min-height:66px;font-variant-numeric:tabular-nums}
@@ -47,6 +47,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
 
 <div id="out"></div>
 
+<div class="card"><h2>Τάσεις τώρα</h2>
+  <div class="mut">Τα νομίσματα της Coinbase σε ευρώ με τη μεγαλύτερη άνοδο στις 24 ώρες, με τζίρο τουλάχιστον 100.000 €. «Όγκος ×2» σημαίνει διπλάσιες συναλλαγές από τον μέσο του μήνα. Δεν είναι σύσταση αγοράς: ό,τι ανεβαίνει απότομα μπορεί να πέσει απότομα.</div>
+  <div id="trend" class="mut">Φόρτωση…</div>
+</div>
+
 <div class="card"><h2>Top 50 crypto</h2>
   <div class="mut">Κατάταξη με βάση την κεφαλαιοποίηση (CoinGecko). Πάτα ένα νόμισμα με › για να δεις γράφημα και bot. Τα υπόλοιπα δείχνουν μόνο τιμή.</div>
   <div id="top" class="mut">Φόρτωση…</div>
@@ -64,17 +69,20 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
     <label>Γρήγορος μέσος (ημέρες)<input name="short" type="number" min="2" max="100" required></label>
     <label>Αργός μέσος (ημέρες)<input name="long" type="number" min="5" max="200" required></label>
     <label>Stop-loss % (0 = κλειστό)<input name="stop" type="number" min="0" max="90" step="0.5" required></label>
+    <label class="check"><input name="bear" type="checkbox">Short όταν η τάση είναι καθοδική</label>
     <button>Αποθήκευση</button>
   </form>
+  <div class="mut">Short σημαίνει στοίχημα ότι η τιμή θα πέσει. Με πραγματικά χρήματα έχει μεγάλο ρίσκο και η ζημία μπορεί να ξεπεράσει το αρχικό ποσό. Εδώ υπολογίζεται χωρίς μόχλευση, με υποθετικό κόστος 0,03% την ημέρα.</div>
   <div class="mut">Το stop-loss ελέγχεται μόνο στο κλείσιμο της ημέρας, άρα η ζημία μπορεί να είναι μεγαλύτερη. Μετά από stop-loss περιμένει νέα ανοδική τάση. Οι αλλαγές ξαναϋπολογίζουν και το εικονικό πορτοφόλι.</div>
 </details>
 
 <script>
-const FEE = 0.006, DEFAULTS = {cash:1000, short:20, long:50, stop:0};
+// BORROW is the assumed daily cost of keeping a short position open.
+const FEE = 0.006, BORROW = 0.0003, DEFAULTS = {cash:1000, short:20, long:50, stop:0, bear:0};
 let cfg = {...DEFAULTS};
 try { cfg = {...DEFAULTS, ...JSON.parse(localStorage.getItem('settings'))}; } catch (e) {}
-let CASH, SHORT, LONG, STOP;
-const apply = () => ({cash:CASH, short:SHORT, long:LONG, stop:STOP} = cfg);
+let CASH, SHORT, LONG, STOP, BEAR;
+const apply = () => ({cash:CASH, short:SHORT, long:LONG, stop:STOP, bear:BEAR} = cfg);
 apply();
 const $ = id => document.getElementById(id);
 // Cheap coins need more decimals than two.
@@ -122,27 +130,40 @@ function sma(c, i, n) {
   return s / n;
 }
 
-// Replays the strategy from index `from`: hold the coin while the short average is above the long one.
+// Replays the strategy from index `from`: hold the coin while the fast average is above the slow one.
+// With BEAR on, it holds a short position (no leverage) the rest of the time.
 function run(c, from) {
-  let cash = CASH, coin = 0, cost = 0, entry = 0, stopped = false;
+  let cash = CASH, pos = 0, entry = 0, opened = 0, stopped = 0;
   const trades = [];
+  // What the open position is worth at price p on day t, before the closing fee.
+  const worth = (p, t) => {
+    if (!pos) return cash;
+    const put = cash * (1 - FEE);
+    if (pos > 0) return put * p / entry;
+    return Math.max(0, put * (2 - p / entry) - cash * BORROW * (t - opened) / 86400);
+  };
   for (let i = Math.max(from, LONG - 1); i < c.length; i++) {
-    const up = sma(c, i, SHORT) > sma(c, i, LONG), p = c[i].p;
-    if (!up) stopped = false;
-    const hit = STOP > 0 && coin > 0 && p <= entry * (1 - STOP / 100);
-    if (coin > 0 && (hit || !up)) {
-      cash = coin * p * (1 - FEE); coin = 0; stopped = hit && up;
-      trades.push({t:c[i].t, side:'Πώληση', p, pnl:cash - cost, hit});
-    } else if (up && !stopped && cash > 0) {
-      cost = cash; entry = p; coin = cash * (1 - FEE) / p; cash = 0;
-      trades.push({t:c[i].t, side:'Αγορά', p});
+    const {p, t} = c[i];
+    const want = sma(c, i, SHORT) > sma(c, i, LONG) ? 1 : BEAR ? -1 : 0;
+    if (want !== stopped) stopped = 0;
+    const hit = STOP > 0 && pos !== 0 && pos * (p / entry - 1) <= -STOP / 100;
+    if (pos && (hit || want !== pos)) {
+      const after = worth(p, t) * (1 - FEE);
+      trades.push({t, side: pos > 0 ? 'Πώληση' : 'Κλείσιμο short', p, pnl: after - cash, hit});
+      if (hit && want === pos) stopped = pos;
+      cash = after; pos = 0;
+    }
+    if (!pos && want && want !== stopped && cash > 0) {
+      pos = want; entry = p; opened = t;
+      trades.push({t, side: pos > 0 ? 'Αγορά' : 'Άνοιγμα short', p});
     }
   }
-  return {cash, coin, trades};
+  return {pos, trades, value: (p, t) => worth(p, t)};
 }
 
 const pct = v => `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${(v*100).toFixed(1)}%</span>`;
 
+const isBuy = t => t.side === 'Αγορά' || t.side === 'Κλείσιμο short';
 // Chart state survives the refresh every minute.
 let range = 90, sel = null, view = null;
 const short = (t, long) => new Date(t * 1000).toLocaleDateString('el-GR', {...(long ? {month:'short', year:'2-digit'} : {day:'numeric', month:'short'}), timeZone:'UTC'});
@@ -175,7 +196,7 @@ function drawChart() {
   g += line(S, 'var(--s)', 1.5) + line(M, 'var(--l)', 1.5) + line(price, 'var(--acc)', 2.5);
   for (const t of trades) {
     const i = pts.findIndex(p => p.t === t.t);
-    if (i >= 0) g += `<circle cx="${x(i)}" cy="${y(t.p)}" r="5" fill="var(--${t.side === 'Αγορά' ? 'up' : 'down'})" stroke="var(--card)" stroke-width="2"/>`;
+    if (i >= 0) g += `<circle cx="${x(i)}" cy="${y(t.p)}" r="5" fill="var(--${isBuy(t) ? 'up' : 'down'})" stroke="var(--card)" stroke-width="2"/>`;
   }
   // A purchase newer than the last closed day sits at the right edge.
   for (const b of own) {
@@ -187,9 +208,10 @@ function drawChart() {
   if (j >= 0) g += `<line x1="${x(j)}" x2="${x(j)}" y1="${T}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="4 3"/><circle cx="${x(j)}" cy="${y(pts[j].p)}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`;
   else j = pts.length - 1;
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg>`;
-  const trade = trades.find(t => t.t === pts[j].t);
+  const did = trades.filter(t => t.t === pts[j].t)
+    .map(t => ` · <b class="${isBuy(t) ? 'up' : 'down'}">${t.side}</b>`).join('');
   const bought = own.filter(b => b.t === pts[j].t).map(b => `<div>⊕ Η αγορά σου: ${eur(b.amount)} στα ${eur(b.price)}</div>`).join('');
-  $('tip').innerHTML = `<div class="mut">${day(pts[j].t)} (κλείσιμο ημέρας)${trade ? ' · <b class="' + (trade.side === 'Αγορά' ? 'up' : 'down') + '">' + trade.side + '</b>' : ''}</div>
+  $('tip').innerHTML = `<div class="mut">${day(pts[j].t)} (κλείσιμο ημέρας)${did}</div>
     <b style="font-size:20px">${eur(pts[j].p)}</b>
     <div class="mut"><span style="color:var(--s)">● ${SHORT} ημ.: ${eur(S[j])}</span> &nbsp; <span style="color:var(--l)">● ${LONG} ημ.: ${eur(M[j])}</span></div>${bought}`;
   const pick = e => {
@@ -211,9 +233,10 @@ function render(pair, {closed: c, all, last}) {
   if (!start) { start = c[c.length-1].t; localStorage.setItem(key, start); }
   const found = c.findIndex(x => x.t >= start);
   const live = run(c, found < 0 ? c.length - 1 : found);
-  const value = live.cash + live.coin * last;
+  const now = Math.floor(Date.now() / 1000);
+  const value = live.value(last, now);
   const past = run(c, 0);
-  const pastValue = past.cash + past.coin * last;
+  const pastValue = past.value(last, now);
   const hold = CASH * (1 - FEE) / c[LONG-1].p * last;
   const up = sma(c, c.length-1, SHORT) > sma(c, c.length-1, LONG);
   const rows = t => t.length ? `<table><tr><th>Ημερομηνία</th><th>Πράξη</th><th>Τιμή</th><th>Κέρδος/ζημία</th></tr>${
@@ -225,7 +248,7 @@ function render(pair, {closed: c, all, last}) {
     Τάση: <b class="${up ? 'up' : 'down'}">${up ? 'ανοδική' : 'καθοδική'}</b></div>
   <div class="card"><h2>Το εικονικό σου πορτοφόλι</h2>
     <div class="big">${eur(value)}</div>${pct(value / CASH - 1)} από ${day(start)}
-    <div class="mut">${live.coin ? 'Κρατάει ' + live.coin.toFixed(6) + ' ' + pair.split('-')[0] : 'Περιμένει σε ευρώ'}</div>${rows(live.trades)}</div>
+    <div class="mut">${live.pos > 0 ? 'Κρατάει ' + esc(pair.split('-')[0]) : live.pos < 0 ? 'Έχει ανοιχτό short (κερδίζει αν πέσει η τιμή)' : 'Περιμένει σε ευρώ'}</div>${rows(live.trades)}</div>
   <div class="card"><div class="ranges"><button data-r="30">1 μήνας</button><button data-r="90">3 μήνες</button><button data-r="100000">Όλα</button></div>
     <div id="tip"></div><div id="chart"></div>
     <div class="mut">Άγγιξε το γράφημα για να δεις τιμή και ημερομηνία. Οι κουκκίδες δείχνουν αγορές (πράσινο) και πωλήσεις (κόκκινο) της δοκιμής στο παρελθόν.</div></div>
@@ -294,11 +317,17 @@ $('buy').onsubmit = async e => {
 };
 
 const form = $('settings');
-const fill = () => Object.keys(DEFAULTS).forEach(k => form.elements[k].value = cfg[k]);
+const fill = () => Object.keys(DEFAULTS).forEach(k => {
+  const field = form.elements[k];
+  if (field.type === 'checkbox') field.checked = Boolean(cfg[k]); else field.value = cfg[k];
+});
 fill();
 form.onsubmit = e => {
   e.preventDefault();
-  const next = Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, Number(form.elements[k].value)]));
+  const next = Object.fromEntries(Object.keys(DEFAULTS).map(k => {
+    const field = form.elements[k];
+    return [k, Number(field.type === 'checkbox' ? field.checked : field.value)];
+  }));
   if (next.short >= next.long) return alert('Ο γρήγορος μέσος πρέπει να είναι μικρότερος από τον αργό.');
   cfg = next; apply(); sel = null;
   localStorage.setItem('settings', JSON.stringify(cfg));
@@ -357,10 +386,32 @@ $('save').onclick = () => {
   const title = `${PREFIX} ${[...picked].join(', ') || 'κανένα'}`;
   open(`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent('Πάτα Create για αποθήκευση.')}`, '_blank');
 };
-$('top').onclick = e => {
+// One request gives 24h and 30 day figures for every market.
+async function loadTrend() {
+  try {
+    const stats = await getJson('https://api.exchange.coinbase.com/products/stats');
+    const list = Object.entries(stats).flatMap(([pair, v]) => {
+      const [symbol, quote] = pair.split('-'), day = v.stats_24hour || {};
+      const open = Number(day.open), last = Number(day.last), volume = Number(day.volume), month = Number(v.stats_30day?.volume);
+      if (quote !== 'EUR' || STABLE.includes(symbol) || !(open > 0) || !(last * volume >= 100000)) return [];
+      return [{pair, symbol, last, change: last / open - 1, surge: month > 0 ? volume / (month / 30) : null}];
+    }).filter(c => c.change > 0).sort((a, b) => b.change - a.change).slice(0, 10);
+    $('trend').className = '';
+    $('trend').innerHTML = list.length ? `<table><tr><th>Νόμισμα</th><th>Τιμή</th><th>24 ώρες</th><th>Όγκος</th></tr>${list.map(c =>
+      `<tr class="go" data-pair="${esc(c.pair)}"><td>${esc(c.symbol)} ›</td><td>${eur(c.last)}</td><td>${pct(c.change)}</td><td>${c.surge === null ? '–' : '×' + c.surge.toFixed(1)}</td></tr>`).join('')}</table>`
+      : '<div class="mut">Κανένα νόμισμα δεν ανεβαίνει αυτή τη στιγμή.</div>';
+  } catch (e) {
+    if (!$('trend').querySelector('table')) $('trend').textContent = 'Δεν φορτώθηκαν οι τάσεις (' + e.message + ').';
+  }
+}
+loadTrend();
+setInterval(loadTrend, 300000);
+$('trend').onclick = $('top').onclick = e => {
   const row = e.target.closest('tr[data-pair]');
   if (!row) return;
-  $('coin').value = row.dataset.pair;
+  const pair = row.dataset.pair, select = $('coin');
+  if (![...select.options].some(o => o.value === pair)) select.add(new Option(pair.split('-')[0], pair));
+  select.value = pair;
   $('coin').onchange();
   scrollTo({top:0, behavior:'smooth'});
 };
