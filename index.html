@@ -18,6 +18,7 @@ button,select{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid
 form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;justify-content:flex-end}input{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}form button{grid-column:1/-1}
 tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}#top table{margin-top:8px}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.picks label{flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;color:var(--fg);font-size:14px}.picks input{width:18px;height:18px}#save{width:100%;margin-bottom:8px}
+#buys button{padding:2px 8px}#buys table{margin-bottom:8px}
 #tip{min-height:66px;font-variant-numeric:tabular-nums}
 #chart{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
 svg{display:block;width:100%}svg text{fill:var(--mut);font-size:11px}
@@ -33,6 +34,17 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
   <button id="reset">Νέα αρχή</button>
 </p>
 <div id="status" class="mut"></div>
+<details class="card"><summary><b>Οι αγορές μου</b> <span id="mine"></span></summary>
+  <form id="buy">
+    <label>Ημερομηνία αγοράς<input name="date" type="date" min="2016-01-01" required></label>
+    <label>Πόσα ευρώ έδωσες<input name="amount" type="number" min="0.01" step="any" required></label>
+    <label style="grid-column:1/-1">Τιμή ανά νόμισμα (προαιρετικό)<input name="price" type="number" min="0" step="any" placeholder="κενό = κλείσιμο εκείνης της ημέρας"></label>
+    <button>Προσθήκη</button>
+  </form>
+  <div id="buys"></div>
+  <div class="mut">Για το νόμισμα που έχεις επιλέξει πάνω. Το κέρδος υπολογίζεται με την τρέχουσα τιμή, χωρίς προμήθειες πώλησης. Αποθηκεύονται μόνο σε αυτή τη συσκευή.</div>
+</details>
+
 <div id="out"></div>
 
 <div class="card"><h2>Top 50 crypto</h2>
@@ -116,7 +128,8 @@ function drawChart() {
   const from = Math.max(LONG - 1, c.length - range), pts = c.slice(from);
   const W = box.clientWidth, H = 280, L = 4, R = 58, T = 10, B = 22;
   const S = pts.map((_, i) => sma(c, i + from, SHORT)), M = pts.map((_, i) => sma(c, i + from, LONG));
-  const all = [...pts.map(x => x.p), ...S, ...M];
+  const own = myBuys().filter(b => b.pair === view.pair && b.t >= pts[0].t);
+  const all = [...pts.map(x => x.p), ...S, ...M, ...own.map(b => b.price)];
   let min = Math.min(...all), max = Math.max(...all);
   const pad = (max - min) * 0.08 || 1; min -= pad; max += pad;
   const x = i => L + i / (pts.length - 1) * (W - L - R);
@@ -140,14 +153,21 @@ function drawChart() {
     const i = pts.findIndex(p => p.t === t.t);
     if (i >= 0) g += `<circle cx="${x(i)}" cy="${y(t.p)}" r="5" fill="var(--${t.side === 'Αγορά' ? 'up' : 'down'})" stroke="var(--card)" stroke-width="2"/>`;
   }
+  // A purchase newer than the last closed day sits at the right edge.
+  for (const b of own) {
+    let i = pts.findIndex(p => p.t === b.t);
+    if (i < 0) i = pts.length - 1;
+    g += `<g class="buy" transform="translate(${x(i)},${y(b.price)})"><circle r="9" fill="var(--card)" stroke="var(--fg)" stroke-width="2"/><path d="M-5 0H5M0-5V5" stroke="var(--fg)" stroke-width="2"/></g>`;
+  }
   let j = pts.findIndex(p => p.t === sel);
   if (j >= 0) g += `<line x1="${x(j)}" x2="${x(j)}" y1="${T}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="4 3"/><circle cx="${x(j)}" cy="${y(pts[j].p)}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`;
   else j = pts.length - 1;
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg>`;
   const trade = trades.find(t => t.t === pts[j].t);
+  const bought = own.filter(b => b.t === pts[j].t).map(b => `<div>⊕ Η αγορά σου: ${eur(b.amount)} στα ${eur(b.price)}</div>`).join('');
   $('tip').innerHTML = `<div class="mut">${day(pts[j].t)} (κλείσιμο ημέρας)${trade ? ' · <b class="' + (trade.side === 'Αγορά' ? 'up' : 'down') + '">' + trade.side + '</b>' : ''}</div>
     <b style="font-size:20px">${eur(pts[j].p)}</b>
-    <div class="mut"><span style="color:var(--s)">● ${SHORT} ημ.: ${eur(S[j])}</span> &nbsp; <span style="color:var(--l)">● ${LONG} ημ.: ${eur(M[j])}</span></div>`;
+    <div class="mut"><span style="color:var(--s)">● ${SHORT} ημ.: ${eur(S[j])}</span> &nbsp; <span style="color:var(--l)">● ${LONG} ημ.: ${eur(M[j])}</span></div>${bought}`;
   const pick = e => {
     const px = e.clientX - box.getBoundingClientRect().left;
     const i = Math.max(0, Math.min(pts.length - 1, Math.round((px - L) / (W - L - R) * (pts.length - 1))));
@@ -189,7 +209,8 @@ function render(pair, {closed: c, last}) {
     Με τη στρατηγική: <b>${eur(pastValue)}</b> ${pct(pastValue / CASH - 1)}<br>
     Αν απλώς αγόραζες και κρατούσες: <b>${eur(hold)}</b> ${pct(hold / CASH - 1)}
     <div class="mut">Αρχικό ποσό ${eur(CASH)}, προμήθεια ${(FEE*100).toFixed(1)}% ανά πράξη (υπόθεση). Το παρελθόν δεν εγγυάται το μέλλον.</div>${rows(past.trades)}</div>`;
-  view = {c, trades: past.trades};
+  view = {c, trades: past.trades, pair, last};
+  showBuys();
   drawChart();
 }
 
@@ -205,6 +226,47 @@ async function update() {
     $('status').textContent = 'Δεν φορτώθηκαν τιμές: ' + e.message;
   }
 }
+
+// The owner's real purchases. They stay in this browser and never leave the device.
+function myBuys() {
+  try { return JSON.parse(localStorage.getItem('buys')) || []; } catch (e) { return []; }
+}
+const gain = (now, paid) => `<span class="${now >= paid ? 'up' : 'down'}">${now >= paid ? 'κέρδος +' : 'ζημία '}${eur(now - paid)} (${((now / paid - 1) * 100).toFixed(1)}%)</span>`;
+function showBuys() {
+  if (!view) { $('mine').innerHTML = ''; $('buys').innerHTML = ''; return; }
+  const own = myBuys().filter(b => b.pair === view.pair).sort((a, b) => b.t - a.t);
+  const worth = b => b.amount / b.price * view.last;
+  const paid = own.reduce((n, b) => n + b.amount, 0);
+  $('mine').innerHTML = own.length ? '· ' + gain(own.reduce((n, b) => n + worth(b), 0), paid) : '';
+  $('buys').innerHTML = own.length ? `<table><tr><th>Αγορά</th><th>Ποσό</th><th>Αποτέλεσμα</th><th></th></tr>${own.map(b =>
+    `<tr><td>${day(b.t)}<div class="mut">στα ${eur(b.price)}</div></td><td>${eur(b.amount)}</td><td>${gain(worth(b), b.amount)}</td>
+    <td><button type="button" data-id="${Number(b.id)}" aria-label="Διαγραφή">✕</button></td></tr>`).join('')}</table>`
+    : '<div class="mut">Καμία αγορά για αυτό το νόμισμα.</div>';
+}
+$('buys').onclick = e => {
+  const button = e.target.closest('button[data-id]');
+  if (!button || !confirm('Να διαγραφεί η αγορά;')) return;
+  localStorage.setItem('buys', JSON.stringify(myBuys().filter(b => b.id !== Number(button.dataset.id))));
+  showBuys(); drawChart();
+};
+$('buy').elements.date.max = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+$('buy').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, pair = $('coin').value, date = f.elements.date.value;
+  const t = Date.parse(date + 'T00:00:00Z') / 1000;
+  let price = Number(f.elements.price.value);
+  if (!price) {
+    if (t >= Math.floor(Date.now() / 86400000) * 86400) return alert('Η σημερινή ημέρα δεν έχει κλείσει. Γράψε την τιμή που αγόρασες.');
+    try {
+      const rows = await getJson(`https://api.exchange.coinbase.com/products/${pair}/candles?granularity=86400&start=${date}T00:00:00Z&end=${date}T00:00:00Z`);
+      price = rows.find(r => r[0] === t)?.[4];
+    } catch (err) {}
+    if (!price) return alert('Δεν βρέθηκε τιμή για αυτή την ημέρα. Γράψε την τιμή που αγόρασες.');
+  }
+  localStorage.setItem('buys', JSON.stringify([...myBuys(), {id:Date.now(), pair, t, amount:Number(f.elements.amount.value), price}]));
+  f.reset(); showBuys();
+  if (view) drawChart();
+};
 
 const form = $('settings');
 const fill = () => Object.keys(DEFAULTS).forEach(k => form.elements[k].value = cfg[k]);
@@ -279,7 +341,7 @@ $('top').onclick = e => {
 };
 loadTop();
 setInterval(loadTop, 300000);
-$('coin').onchange = () => { $('out').innerHTML = ''; sel = null; update(); };
+$('coin').onchange = () => { $('out').innerHTML = ''; view = null; sel = null; showBuys(); update(); };
 $('refresh').onclick = update;
 $('reset').onclick = () => {
   if (confirm('Να ξεκινήσει το εικονικό πορτοφόλι από την αρχή;')) { localStorage.removeItem('start-' + $('coin').value); update(); }
