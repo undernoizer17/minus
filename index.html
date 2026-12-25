@@ -42,7 +42,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
     <button>Προσθήκη</button>
   </form>
   <div id="buys"></div>
-  <div class="mut">Για το νόμισμα που έχεις επιλέξει πάνω. Το κέρδος υπολογίζεται με την τρέχουσα τιμή, χωρίς προμήθειες πώλησης. Αποθηκεύονται μόνο σε αυτή τη συσκευή.</div>
+  <div class="mut">Για το νόμισμα που έχεις επιλέξει πάνω. Το κέρδος υπολογίζεται με την τρέχουσα τιμή, χωρίς προμήθειες πώλησης. Με κενή τιμή δεν υπολογίζεται ούτε προμήθεια αγοράς. Αποθηκεύονται μόνο σε αυτή τη συσκευή.</div>
 </details>
 
 <div id="out"></div>
@@ -80,36 +80,40 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
 // BORROW is the assumed daily cost of keeping a short position open.
 const FEE = 0.006, BORROW = 0.0003, DEFAULTS = {cash:1000, short:20, long:50, stop:0, bear:0};
 let cfg = {...DEFAULTS};
-try { cfg = {...DEFAULTS, ...JSON.parse(localStorage.getItem('settings'))}; } catch (e) {}
+try {
+  const saved = JSON.parse(localStorage.getItem('settings')) || {};
+  for (const k in DEFAULTS) if (Number.isFinite(Number(saved[k] ?? NaN))) cfg[k] = Number(saved[k]);
+} catch (e) {}
 let CASH, SHORT, LONG, STOP, BEAR;
 const apply = () => ({cash:CASH, short:SHORT, long:LONG, stop:STOP, bear:BEAR} = cfg);
 apply();
 const $ = id => document.getElementById(id);
 // Cheap coins need more decimals than two.
-const eur = v => v.toLocaleString('el-GR', {style:'currency', currency:'EUR', ...(Math.abs(v) < 1 && v !== 0 ? {maximumSignificantDigits:4} : {})});
+const eur = v => (Math.abs(v) < 1e-9 ? 0 : v).toLocaleString('el-GR', {style:'currency', currency:'EUR', ...(Math.abs(v) < 1 && Math.abs(v) >= 1e-9 ? {maximumSignificantDigits:4} : {})});
 const day = t => new Date(t * 1000).toLocaleDateString('el-GR', {timeZone:'UTC'});
 
 // Coinbase returns [time, low, high, open, close, volume], newest first.
 // The candle of the current day is not finished, so it never triggers a trade.
-// One request returns about 300 days. Older pages are only needed to show old purchases,
-// and they never change, so they are kept while the page is open.
+// One request returns about 300 days. Older pages are needed for old purchases and for a
+// virtual portfolio that started long ago. Candles are kept by day, so nothing is doubled.
 const older = {};
+const FIRST_DAY = Date.UTC(2015, 0, 1) / 1000;
 async function history(pair, rows) {
-  const bought = myBuys().filter(b => b.pair === pair).map(b => b.t);
-  if (!bought.length) return rows;
-  const need = Math.min(...bought) - LONG * 86400;
+  const cache = older[pair] ||= {days: new Map(), from: rows[0].t};
+  for (const r of rows) cache.days.set(r.t, r.p);
+  const starts = myBuys().filter(b => b.pair === pair).map(b => b.t);
+  const start = Number(localStorage.getItem('start-' + pair));
+  if (start) starts.push(start);
+  const need = Math.max(FIRST_DAY, Math.min(...starts, rows[0].t + LONG * 86400) - LONG * 86400);
   const iso = t => new Date(t * 1000).toISOString();
-  const cache = older[pair] ||= [];
-  let all = [...cache.filter(x => x.t < rows[0].t), ...rows];
-  while (all[0].t > need) {
-    const end = all[0].t - 86400;
-    const page = await getJson(`https://api.exchange.coinbase.com/products/${pair}/candles?granularity=86400&start=${iso(end - 299 * 86400)}&end=${iso(end)}`);
-    const add = page.map(c => ({t:c[0], p:c[4]})).filter(x => x.t <= end).sort((a, b) => a.t - b.t);
-    if (!add.length) break;
-    cache.unshift(...add);
-    all = [...add, ...all];
+  // An empty page can be a trading suspension, so keep going back.
+  while (cache.from > need) {
+    const end = cache.from - 86400, begin = end - 299 * 86400;
+    const page = await getJson(`https://api.exchange.coinbase.com/products/${pair}/candles?granularity=86400&start=${iso(begin)}&end=${iso(end)}`);
+    for (const c of page) if (c[0] <= end) cache.days.set(c[0], c[4]);
+    cache.from = Math.min(cache.from, begin);
   }
-  return all;
+  return [...cache.days].map(([t, p]) => ({t, p})).sort((a, b) => a.t - b.t);
 }
 
 async function load(pair) {
@@ -118,7 +122,6 @@ async function load(pair) {
   const rows = (await r.json()).map(c => ({t:c[0], p:c[4]})).sort((a,b) => a.t - b.t);
   const today = Math.floor(Date.now() / 86400000) * 86400;
   const closed = rows.filter(c => c.t < today);
-  // Old history is only for the chart: if it fails, show the recent one.
   const all = await history(pair, closed).catch(() => closed);
   return {closed, all, last: rows[rows.length-1].p};
 }
@@ -140,7 +143,7 @@ function run(c, from) {
     if (!pos) return cash;
     const put = cash * (1 - FEE);
     if (pos > 0) return put * p / entry;
-    return Math.max(0, put * (2 - p / entry) - cash * BORROW * (t - opened) / 86400);
+    return Math.max(0, put * (2 - p / entry) - cash * BORROW * Math.max(0, t - opened) / 86400);
   };
   for (let i = Math.max(from, LONG - 1); i < c.length; i++) {
     const {p, t} = c[i];
@@ -148,13 +151,15 @@ function run(c, from) {
     if (want !== stopped) stopped = 0;
     const hit = STOP > 0 && pos !== 0 && pos * (p / entry - 1) <= -STOP / 100;
     if (pos && (hit || want !== pos)) {
-      const after = worth(p, t) * (1 - FEE);
+      // The fee is on what is traded: for a short, the cost of buying the coins back.
+      const traded = pos > 0 ? worth(p, t + 86400) : cash * (1 - FEE) * p / entry;
+      const after = Math.max(0, worth(p, t + 86400) - traded * FEE);
       trades.push({t, side: pos > 0 ? 'Πώληση' : 'Κλείσιμο short', p, pnl: after - cash, hit});
       if (hit && want === pos) stopped = pos;
       cash = after; pos = 0;
     }
     if (!pos && want && want !== stopped && cash > 0) {
-      pos = want; entry = p; opened = t;
+      pos = want; entry = p; opened = t + 86400;  // entry is at the close
       trades.push({t, side: pos > 0 ? 'Αγορά' : 'Άνοιγμα short', p});
     }
   }
@@ -198,10 +203,9 @@ function drawChart() {
     const i = pts.findIndex(p => p.t === t.t);
     if (i >= 0) g += `<circle cx="${x(i)}" cy="${y(t.p)}" r="5" fill="var(--${isBuy(t) ? 'up' : 'down'})" stroke="var(--card)" stroke-width="2"/>`;
   }
-  // A purchase newer than the last closed day sits at the right edge.
+  // A purchase on a day without a candle (today, or a gap) sits on the nearest day.
   for (const b of own) {
-    let i = pts.findIndex(p => p.t === b.t);
-    if (i < 0) i = pts.length - 1;
+    const i = pts.reduce((best, p, k) => Math.abs(p.t - b.t) < Math.abs(pts[best].t - b.t) ? k : best, 0);
     g += `<g class="buy" transform="translate(${x(i)},${y(b.price)})"><circle r="9" fill="var(--card)" stroke="var(--fg)" stroke-width="2"/><path d="M-5 0H5M0-5V5" stroke="var(--fg)" stroke-width="2"/></g>`;
   }
   let j = pts.findIndex(p => p.t === sel);
@@ -231,8 +235,10 @@ function render(pair, {closed: c, all, last}) {
   const key = 'start-' + pair;
   let start = Number(localStorage.getItem(key));
   if (!start) { start = c[c.length-1].t; localStorage.setItem(key, start); }
-  const found = c.findIndex(x => x.t >= start);
-  const live = run(c, found < 0 ? c.length - 1 : found);
+  // Never replay from a later day than the real start: that would silently reset the portfolio.
+  if (all[0].t > start) throw new Error('δεν φορτώθηκε το παλιό ιστορικό, ξαναδοκίμασε');
+  const found = all.findIndex(x => x.t >= start);
+  const live = run(all, found < 0 ? all.length - 1 : found);
   const now = Math.floor(Date.now() / 1000);
   const value = live.value(last, now);
   const past = run(c, 0);
@@ -276,7 +282,10 @@ async function update() {
 
 // The owner's real purchases. They stay in this browser and never leave the device.
 function myBuys() {
-  try { return JSON.parse(localStorage.getItem('buys')) || []; } catch (e) { return []; }
+  try {
+    return JSON.parse(localStorage.getItem('buys')).map(b => ({id:Number(b.id), pair:String(b.pair), t:Number(b.t), amount:Number(b.amount), price:Number(b.price)}))
+      .filter(b => b.t > 0 && b.amount > 0 && b.price > 0);
+  } catch (e) { return []; }
 }
 const gain = (now, paid) => `<span class="${now >= paid ? 'up' : 'down'}">${now >= paid ? 'κέρδος +' : 'ζημία '}${eur(now - paid)} (${((now / paid - 1) * 100).toFixed(1)}%)</span>`;
 function showBuys() {
@@ -369,15 +378,21 @@ async function loadTop() {
 // The active choice is the newest "Νομίσματα:" issue by the owner, so every device shows the same one.
 const REPO = 'undernoizer17/minus', PREFIX = 'Νομίσματα:';
 let picked = null;
-const activeChoice = getJson(`https://api.github.com/repos/${REPO}/issues?creator=${REPO.split('/')[0]}&state=all&sort=created&direction=desc&per_page=100`)
-  .then(list => {
-    const issue = list.find(i => i.title.startsWith(PREFIX));
-    return issue ? issue.title.slice(PREFIX.length).split(',').map(x => x.trim()) : ['BTC', 'ETH', 'SOL'];
-  }).catch(() => ['BTC', 'ETH', 'SOL']);
+async function activeChoice() {
+  const list = await getJson(`https://api.github.com/repos/${REPO}/issues?creator=${REPO.split('/')[0]}&state=all&sort=created&direction=desc&per_page=100`);
+  const issue = list.find(i => i.title.startsWith(PREFIX));
+  return issue ? issue.title.slice(PREFIX.length).split(',').map(x => x.trim()).filter(x => /^[A-Z0-9]{1,10}$/.test(x)) : ['BTC', 'ETH', 'SOL'];
+}
 async function showPicks(coins) {
-  const active = await activeChoice;
-  if (!picked) picked = new Set(active);
-  $('picks').innerHTML = coins.map(c =>
+  if (!picked) {
+    try { picked = new Set(await activeChoice()); }
+    catch (e) {
+      $('picks').textContent = 'Δεν διαβάστηκε η τρέχουσα επιλογή από το GitHub. Θα ξαναδοκιμάσω σε λίγο.';
+      return;
+    }
+  }
+  const extra = [...picked].filter(s => !coins.some(c => c.symbol === s)).map(s => ({symbol:s, name:s}));
+  $('picks').innerHTML = [...coins, ...extra].map(c =>
     `<label><input type="checkbox" value="${esc(c.symbol)}"${picked.has(c.symbol) ? ' checked' : ''}>${esc(c.name)}</label>`).join('');
 }
 $('picks').onchange = e => picked[e.target.checked ? 'add' : 'delete'](e.target.value);
