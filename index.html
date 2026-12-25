@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Bot (εικονικά χρήματα)</title>
+<style>
+:root{--bg:#fff;--card:#f4f5f7;--fg:#16181d;--mut:#666e7a;--up:#0a7d3b;--down:#c02b2b;--s:#d97706;--l:#7c3aed}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1e26;--fg:#eceef2;--mut:#99a1ad;--up:#4ade80;--down:#f87171;--s:#fbbf24;--l:#a78bfa}}
+body{margin:0 auto;max-width:820px;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:0 0 8px}
+.mut{color:var(--mut)}.up{color:var(--up)}.down{color:var(--down)}
+.card{background:var(--card);border-radius:12px;padding:14px;margin:12px 0}
+.big{font-size:24px;font-weight:700}
+button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--mut);background:var(--bg);color:var(--fg)}
+svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px;text-align:right;border-bottom:1px solid #8884}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body>
+<h1>Crypto Bot</h1>
+<div class="mut">Μόνο εικονικά χρήματα. Δεν συνδέεται με κανέναν λογαριασμό.</div>
+<p>
+  <select id="coin"><option value="BTC-EUR">Bitcoin</option><option value="ETH-EUR">Ethereum</option></select>
+  <button id="refresh">Ανανέωση</button>
+  <button id="reset">Νέα αρχή</button>
+</p>
+<div id="status" class="mut"></div>
+<div id="out"></div>
+
+<script>
+const CASH = 1000, FEE = 0.006, SHORT = 20, LONG = 50;
+const $ = id => document.getElementById(id);
+const eur = v => v.toLocaleString('el-GR', {style:'currency', currency:'EUR'});
+const day = t => new Date(t * 1000).toLocaleDateString('el-GR', {timeZone:'UTC'});
+
+// Coinbase returns [time, low, high, open, close, volume], newest first.
+// The candle of the current day is not finished, so it never triggers a trade.
+async function load(pair) {
+  const r = await fetch(`https://api.exchange.coinbase.com/products/${pair}/candles?granularity=86400`);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const rows = (await r.json()).map(c => ({t:c[0], p:c[4]})).sort((a,b) => a.t - b.t);
+  const today = Math.floor(Date.now() / 86400000) * 86400;
+  return {closed: rows.filter(c => c.t < today), last: rows[rows.length-1].p};
+}
+
+function sma(c, i, n) {
+  if (i < n - 1) return null;
+  let s = 0;
+  for (let k = i - n + 1; k <= i; k++) s += c[k].p;
+  return s / n;
+}
+
+// Replays the strategy from index `from`: hold the coin while the short average is above the long one.
+function run(c, from) {
+  let cash = CASH, coin = 0, cost = 0;
+  const trades = [];
+  for (let i = Math.max(from, LONG - 1); i < c.length; i++) {
+    const up = sma(c, i, SHORT) > sma(c, i, LONG), p = c[i].p;
+    if (up && cash > 0) {
+      cost = cash; coin = cash * (1 - FEE) / p; cash = 0;
+      trades.push({t:c[i].t, side:'Αγορά', p});
+    } else if (!up && coin > 0) {
+      cash = coin * p * (1 - FEE); coin = 0;
+      trades.push({t:c[i].t, side:'Πώληση', p, pnl:cash - cost});
+    }
+  }
+  return {cash, coin, trades};
+}
+
+const pct = v => `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${(v*100).toFixed(1)}%</span>`;
+
+function chart(c) {
+  const from = LONG - 1, W = 800, H = 260;
+  const series = [
+    {color:'var(--fg)', v:c.slice(from).map(x => x.p)},
+    {color:'var(--s)', v:c.slice(from).map((_, i) => sma(c, i + from, SHORT))},
+    {color:'var(--l)', v:c.slice(from).map((_, i) => sma(c, i + from, LONG))}];
+  const all = series.flatMap(s => s.v), min = Math.min(...all), max = Math.max(...all);
+  const line = s => `<polyline fill="none" stroke="${s.color}" stroke-width="2" points="${s.v.map((v, i) =>
+    `${(i / (s.v.length - 1) * W).toFixed(1)},${(H - 5 - (v - min) / (max - min || 1) * (H - 10)).toFixed(1)}`).join(' ')}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${series.map(line).join('')}</svg>
+    <div class="mut">${day(c[from].t)} – ${day(c[c.length-1].t)} · ${eur(min)} έως ${eur(max)}<br>
+    Τιμή · <span style="color:var(--s)">μέσος ${SHORT} ημερών</span> · <span style="color:var(--l)">μέσος ${LONG} ημερών</span></div>`;
+}
+
+function render(pair, {closed: c, last}) {
+  if (c.length <= LONG) throw new Error('Δεν υπάρχουν αρκετά δεδομένα');
+  const key = 'start-' + pair;
+  let start = Number(localStorage.getItem(key));
+  if (!start) { start = c[c.length-1].t; localStorage.setItem(key, start); }
+  const found = c.findIndex(x => x.t >= start);
+  const live = run(c, found < 0 ? c.length - 1 : found);
+  const value = live.cash + live.coin * last;
+  const past = run(c, 0);
+  const pastValue = past.cash + past.coin * last;
+  const hold = CASH * (1 - FEE) / c[LONG-1].p * last;
+  const up = sma(c, c.length-1, SHORT) > sma(c, c.length-1, LONG);
+  const rows = t => t.length ? `<table><tr><th>Ημερομηνία</th><th>Πράξη</th><th>Τιμή</th><th>Κέρδος/ζημία</th></tr>${
+    [...t].reverse().map(x => `<tr><td>${day(x.t)}</td><td>${x.side}</td><td>${eur(x.p)}</td><td class="${x.pnl >= 0 ? 'up' : 'down'}">${x.pnl === undefined ? '' : eur(x.pnl)}</td></tr>`).join('')
+  }</table>` : '<div class="mut">Καμία συναλλαγή ακόμη.</div>';
+
+  $('out').innerHTML = `
+  <div class="card"><div class="mut">Τρέχουσα τιμή</div><div class="big">${eur(last)}</div>
+    Τάση: <b class="${up ? 'up' : 'down'}">${up ? 'ανοδική' : 'καθοδική'}</b></div>
+  <div class="card"><h2>Το εικονικό σου πορτοφόλι</h2>
+    <div class="big">${eur(value)}</div>${pct(value / CASH - 1)} από ${day(start)}
+    <div class="mut">${live.coin ? 'Κρατάει ' + live.coin.toFixed(6) + ' ' + pair.split('-')[0] : 'Περιμένει σε ευρώ'}</div>${rows(live.trades)}</div>
+  <div class="card">${chart(c)}</div>
+  <div class="card"><h2>Δοκιμή στο παρελθόν</h2>
+    Με τη στρατηγική: <b>${eur(pastValue)}</b> ${pct(pastValue / CASH - 1)}<br>
+    Αν απλώς αγόραζες και κρατούσες: <b>${eur(hold)}</b> ${pct(hold / CASH - 1)}
+    <div class="mut">Αρχικό ποσό ${eur(CASH)}, προμήθεια ${(FEE*100).toFixed(1)}% ανά πράξη (υπόθεση). Το παρελθόν δεν εγγυάται το μέλλον.</div>${rows(past.trades)}</div>`;
+}
+
+async function update() {
+  const pair = $('coin').value;
+  $('status').textContent = 'Φόρτωση…';
+  try {
+    const data = await load(pair);
+    if (pair !== $('coin').value) return;
+    render(pair, data);
+    $('status').textContent = 'Ενημερώθηκε ' + new Date().toLocaleTimeString('el-GR');
+  } catch (e) {
+    $('status').textContent = 'Δεν φορτώθηκαν τιμές: ' + e.message;
+  }
+}
+
+$('coin').onchange = () => { $('out').innerHTML = ''; update(); };
+$('refresh').onclick = update;
+$('reset').onclick = () => {
+  if (confirm('Να ξεκινήσει το εικονικό πορτοφόλι από την αρχή;')) { localStorage.removeItem('start-' + $('coin').value); update(); }
+};
+setInterval(update, 60000);
+update();
+</script>
+</body>
+</html>
