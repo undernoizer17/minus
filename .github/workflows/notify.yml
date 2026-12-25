@@ -2,6 +2,8 @@ name: Ειδοποιήσεις
 on:
   schedule:
     - cron: '23 0 * * *'
+  issues:
+    types: [opened]
   workflow_dispatch:
     inputs:
       test:
@@ -13,6 +15,8 @@ permissions:
   issues: write
 jobs:
   notify:
+    # For issues, only the owner's coin choice starts a run.
+    if: github.event_name != 'issues' || (github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Νομίσματα:'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -20,3 +24,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TEST: ${{ inputs.test }}
+          SAVED_ISSUE: ${{ github.event.issue.number }}
+          SAVED_TITLE: ${{ github.event.issue.title }}

@@ -17,6 +17,7 @@ button,select{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid
 .ranges button.on{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
 form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;justify-content:flex-end}input{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}form button{grid-column:1/-1}
 tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}#top table{margin-top:8px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.picks label{flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;color:var(--fg);font-size:14px}.picks input{width:18px;height:18px}#save{width:100%;margin-bottom:8px}
 #tip{min-height:66px;font-variant-numeric:tabular-nums}
 #chart{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
 svg{display:block;width:100%}svg text{fill:var(--mut);font-size:11px}
@@ -38,6 +39,12 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
   <div class="mut">Κατάταξη με βάση την κεφαλαιοποίηση (CoinGecko). Πάτα ένα νόμισμα με › για να δεις γράφημα και bot. Τα υπόλοιπα δείχνουν μόνο τιμή.</div>
   <div id="top" class="mut">Φόρτωση…</div>
 </div>
+
+<details class="card"><summary><b>Ειδοποιήσεις: διάλεξε νομίσματα</b></summary>
+  <div id="picks" class="picks mut">Φόρτωση…</div>
+  <button id="save">Αποθήκευση</button>
+  <div class="mut">Ανοίγει το GitHub: πάτα εκεί <b>Create</b> για να αποθηκευτεί. Οι ειδοποιήσεις χρησιμοποιούν πάντα τους μέσους 20/50 ημερών.</div>
+</details>
 
 <details class="card"><summary><b>Ρυθμίσεις</b></summary>
   <form id="settings">
@@ -237,11 +244,32 @@ async function loadTop() {
     select.replaceChildren(...list.filter(c => c.pair).map(c => new Option(c.name, c.pair)));
     if (![...select.options].some(o => o.value === current)) select.add(new Option(current.split('-')[0], current));
     select.value = current;
+    showPicks(list.filter(c => c.pair));
   } catch (e) {
     // Keep the last good table, if there is one.
     if (!$('top').querySelector('table')) $('top').textContent = 'Η λίστα δεν φορτώθηκε (' + e.message + '). Θα ξαναδοκιμάσω σε λίγο.';
   }
 }
+// The active choice is the newest "Νομίσματα:" issue by the owner, so every device shows the same one.
+const REPO = 'undernoizer17/minus', PREFIX = 'Νομίσματα:';
+let picked = null;
+const activeChoice = getJson(`https://api.github.com/repos/${REPO}/issues?creator=${REPO.split('/')[0]}&state=all&sort=created&direction=desc&per_page=100`)
+  .then(list => {
+    const issue = list.find(i => i.title.startsWith(PREFIX));
+    return issue ? issue.title.slice(PREFIX.length).split(',').map(x => x.trim()) : ['BTC', 'ETH', 'SOL'];
+  }).catch(() => ['BTC', 'ETH', 'SOL']);
+async function showPicks(coins) {
+  const active = await activeChoice;
+  if (!picked) picked = new Set(active);
+  $('picks').innerHTML = coins.map(c =>
+    `<label><input type="checkbox" value="${esc(c.symbol)}"${picked.has(c.symbol) ? ' checked' : ''}>${esc(c.name)}</label>`).join('');
+}
+$('picks').onchange = e => picked[e.target.checked ? 'add' : 'delete'](e.target.value);
+$('save').onclick = () => {
+  if (!picked) return alert('Η λίστα δεν έχει φορτωθεί ακόμη.');
+  const title = `${PREFIX} ${[...picked].join(', ') || 'κανένα'}`;
+  open(`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent('Πάτα Create για αποθήκευση.')}`, '_blank');
+};
 $('top').onclick = e => {
   const row = e.target.closest('tr[data-pair]');
   if (!row) return;
