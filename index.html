@@ -16,6 +16,7 @@ button,select{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid
 .ranges{display:flex;gap:6px;margin-bottom:8px}.ranges button{flex:1;padding:6px}
 .ranges button.on{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
 form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;justify-content:flex-end}input{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}form button{grid-column:1/-1}
+tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}#top table{margin-top:8px}
 #tip{min-height:66px;font-variant-numeric:tabular-nums}
 #chart{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
 svg{display:block;width:100%}svg text{fill:var(--mut);font-size:11px}
@@ -32,6 +33,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
 </p>
 <div id="status" class="mut"></div>
 <div id="out"></div>
+
+<div class="card"><h2>Top 50 crypto</h2>
+  <div class="mut">Κατάταξη με βάση την κεφαλαιοποίηση (CoinGecko). Πάτα ένα νόμισμα με › για να δεις γράφημα και bot. Τα υπόλοιπα δείχνουν μόνο τιμή.</div>
+  <div id="top" class="mut">Φόρτωση…</div>
+</div>
 
 <details class="card"><summary><b>Ρυθμίσεις</b></summary>
   <form id="settings">
@@ -52,7 +58,8 @@ let CASH, SHORT, LONG, STOP;
 const apply = () => ({cash:CASH, short:SHORT, long:LONG, stop:STOP} = cfg);
 apply();
 const $ = id => document.getElementById(id);
-const eur = v => v.toLocaleString('el-GR', {style:'currency', currency:'EUR'});
+// Cheap coins need more decimals than two.
+const eur = v => v.toLocaleString('el-GR', {style:'currency', currency:'EUR', ...(Math.abs(v) < 1 && v !== 0 ? {maximumSignificantDigits:4} : {})});
 const day = t => new Date(t * 1000).toLocaleDateString('el-GR', {timeZone:'UTC'});
 
 // Coinbase returns [time, low, high, open, close, volume], newest first.
@@ -109,7 +116,7 @@ function drawChart() {
   const y = v => T + (max - v) / (max - min) * (H - T - B);
   const path = v => v.map((n, i) => `${x(i).toFixed(1)},${y(n).toFixed(1)}`).join(' ');
   const line = (v, color, w) => `<polyline fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round" points="${path(v)}"/>`;
-  const num = v => Math.round(v).toLocaleString('el-GR') + ' €';
+  const num = v => v.toLocaleString('el-GR', max < 1000 ? {maximumSignificantDigits:4} : {maximumFractionDigits:0}) + ' €';
   let g = '';
   for (let k = 0; k < 5; k++) {
     const v = min + (max - min) * (k + .5) / 5;
@@ -203,6 +210,47 @@ form.onsubmit = e => {
   localStorage.setItem('settings', JSON.stringify(cfg));
   update();
 };
+// Names and symbols come from outside, so they are escaped before they reach the page.
+const esc = v => String(v).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+const STABLE = ['USDT', 'USDC', 'DAI', 'PYUSD', 'USDS', 'RLUSD', 'USDG', 'USD1', 'USDE', 'EURC'];
+async function getJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function loadTop() {
+  try {
+    const [coins, products] = await Promise.all([
+      getJson('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=50&page=1'),
+      getJson('https://api.exchange.coinbase.com/products')]);
+    const pairs = new Set(products.filter(p => p.quote_currency === 'EUR' && p.status === 'online').map(p => p.id));
+    const list = coins.map((c, i) => {
+      const symbol = c.symbol.toUpperCase(), pair = symbol + '-EUR';
+      return {rank:i + 1, name:c.name, symbol, price:c.current_price, change:c.price_change_percentage_24h,
+        pair: pairs.has(pair) && !STABLE.includes(symbol) ? pair : null};
+    });
+    $('top').className = '';
+    $('top').innerHTML = `<table><tr><th>Νόμισμα</th><th>Τιμή</th><th>24 ώρες</th></tr>${list.map(c =>
+      `<tr${c.pair ? ` class="go" data-pair="${esc(c.pair)}"` : ''}><td>${c.rank}. ${esc(c.name)} <span class="mut">${esc(c.symbol)}</span>${c.pair ? ' ›' : ''}</td>
+      <td>${typeof c.price === 'number' ? eur(c.price) : '–'}</td><td>${typeof c.change === 'number' ? pct(c.change / 100) : '–'}</td></tr>`).join('')}</table>`;
+    const select = $('coin'), current = select.value;
+    select.replaceChildren(...list.filter(c => c.pair).map(c => new Option(c.name, c.pair)));
+    if (![...select.options].some(o => o.value === current)) select.add(new Option(current.split('-')[0], current));
+    select.value = current;
+  } catch (e) {
+    // Keep the last good table, if there is one.
+    if (!$('top').querySelector('table')) $('top').textContent = 'Η λίστα δεν φορτώθηκε (' + e.message + '). Θα ξαναδοκιμάσω σε λίγο.';
+  }
+}
+$('top').onclick = e => {
+  const row = e.target.closest('tr[data-pair]');
+  if (!row) return;
+  $('coin').value = row.dataset.pair;
+  $('coin').onchange();
+  scrollTo({top:0, behavior:'smooth'});
+};
+loadTop();
+setInterval(loadTop, 300000);
 $('coin').onchange = () => { $('out').innerHTML = ''; sel = null; update(); };
 $('refresh').onclick = update;
 $('reset').onclick = () => {
