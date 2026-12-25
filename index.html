@@ -47,6 +47,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
 
 <div id="out"></div>
 
+<div class="card"><h2>Αυτόματο bot τάσεων (εικονικό)</h2>
+  <div id="auto" class="mut">Φόρτωση…</div>
+  <div class="mut">Ελέγχει περίπου κάθε ώρα. Αγοράζει ως 5 νομίσματα με άνοδο 5% ως 30% στο 24ωρο, όγκο τουλάχιστον ×1,5 και τζίρο από 100.000 €. Πουλάει όταν πέσουν 8% από την κορυφή ή μετά από 7 ημέρες. Προμήθεια 0,6% ανά πράξη. Η στρατηγική δεν έχει δοκιμαστεί στο παρελθόν.</div>
+</div>
+
 <div class="card"><h2>Τάσεις τώρα</h2>
   <div class="mut">Τα νομίσματα της Coinbase σε ευρώ με τη μεγαλύτερη άνοδο στις 24 ώρες, με τζίρο τουλάχιστον 100.000 €. «Όγκος ×2» σημαίνει διπλάσιες συναλλαγές από τον μέσο του μήνα. Δεν είναι σύσταση αγοράς: ό,τι ανεβαίνει απότομα μπορεί να πέσει απότομα.</div>
   <div id="trend" class="mut">Φόρτωση…</div>
@@ -421,6 +426,27 @@ async function loadTrend() {
 }
 loadTrend();
 setInterval(loadTrend, 300000);
+// The hourly bot writes its virtual portfolio to the bot-data branch.
+async function loadAuto() {
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/undernoizer17/minus/bot-data/state.json?' + Math.floor(Date.now() / 300000));
+    if (r.status === 404) { $('auto').textContent = 'Δεν έχει τρέξει ακόμη.'; return; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const s = await r.json();
+    const when = t => new Date(t * 1000).toLocaleString('el-GR', {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
+    const held = s.positions.map(p => `<tr><td>${esc(p.coin)}</td><td>${eur(Number(p.paid))}</td><td>${pct(p.units * p.price / p.paid - 1)}</td></tr>`).join('');
+    const done = s.trades.slice(-15).reverse().map(t => `<tr><td>${when(t.t)}</td><td>${esc(t.side)} ${esc(t.coin)}</td><td>${eur(Number(t.price))}</td><td class="${t.pnl >= 0 ? 'up' : 'down'}">${t.pnl === undefined ? '' : eur(Number(t.pnl))}</td></tr>`).join('');
+    $('auto').className = '';
+    $('auto').innerHTML = `<div class="big">${eur(Number(s.value))}</div>${pct(s.value / 1000 - 1)} από ${when(s.started)}
+      <div class="mut">Ελεύθερα: ${eur(Number(s.cash))} · Τελευταίος έλεγχος ${when(s.updated)}</div>
+      ${held ? `<table><tr><th>Κρατάει</th><th>Έβαλε</th><th>Αποτέλεσμα</th></tr>${held}</table>` : '<div class="mut">Δεν κρατάει κανένα νόμισμα.</div>'}
+      ${done ? `<details><summary>Τελευταίες πράξεις</summary><table><tr><th>Πότε</th><th>Πράξη</th><th>Τιμή</th><th>Κέρδος/ζημία</th></tr>${done}</table></details>` : ''}`;
+  } catch (e) {
+    if (!$('auto').querySelector('table')) $('auto').textContent = 'Δεν φορτώθηκε το bot τάσεων (' + e.message + ').';
+  }
+}
+loadAuto();
+setInterval(loadAuto, 300000);
 $('trend').onclick = $('top').onclick = e => {
   const row = e.target.closest('tr[data-pair]');
   if (!row) return;

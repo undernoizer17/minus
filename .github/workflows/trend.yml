@@ -1,0 +1,37 @@
+name: Bot τάσεων
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: trend-bot
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # The portfolio lives on its own branch, so the site is not rebuilt every hour.
+      - name: Open the bot-data branch
+        run: |
+          found=0
+          git ls-remote --exit-code origin refs/heads/bot-data || found=$?
+          if [ "$found" = 0 ]; then
+            git fetch origin bot-data
+            git worktree add --detach data FETCH_HEAD
+          elif [ "$found" = 2 ]; then
+            git worktree add --detach data
+            git -C data checkout --orphan bot-data
+            git -C data rm -rqf .
+          else
+            exit "$found"
+          fi
+      - run: node trend.js data/state.json
+      - name: Save the portfolio
+        run: |
+          cd data
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add state.json
+          git commit -qm 'Update portfolio'
+          git push origin HEAD:bot-data
