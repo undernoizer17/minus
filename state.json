@@ -12,7 +12,7 @@
    "peak": 0.4996,
    "low": 0.4996,
    "since": 1798320938,
-   "checked": 1798320938
+   "checked": 1798321012
   }
  ],
  "trades": [
@@ -23,15 +23,15 @@
    "price": 0.4996
   }
  ],
- "value": 998.8,
- "updated": 1798320938,
+ "value": 998.7999486111112,
+ "updated": 1798321012,
  "watch": [
   {
    "coin": "ADA",
    "signal": "wait",
    "down": true,
    "rsi": 46,
-   "change": -0.02716314398943198,
+   "change": -0.0255944517833554,
    "tags": [
     "hot"
    ]
@@ -51,7 +51,7 @@
    "signal": "wait",
    "down": false,
    "rsi": 51,
-   "change": -0.013405441909178917,
+   "change": -0.014031358552719198,
    "tags": [
     "hot"
    ]
@@ -71,7 +71,7 @@
    "signal": "wait",
    "down": false,
    "rsi": 54,
-   "change": -0.011177628562953346,
+   "change": -0.011925949896178678,
    "tags": [
     "hot"
    ]
@@ -81,7 +81,7 @@
    "signal": "long",
    "down": false,
    "rsi": 55,
-   "change": 0.0007897485542505134,
+   "change": 0.0019361577459047208,
    "tags": [
     "hot"
    ]
@@ -91,7 +91,7 @@
    "signal": "wait",
    "down": true,
    "rsi": 48,
-   "change": -0.024820835518266082,
+   "change": -0.024471246285614368,
    "tags": [
     "hot",
     "trending"
@@ -102,7 +102,7 @@
    "signal": "wait",
    "down": true,
    "rsi": 49,
-   "change": -0.020285302970815322,
+   "change": -0.021070540505169433,
    "tags": [
     "hot",
     "trending"
