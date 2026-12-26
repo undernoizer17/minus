@@ -15,5 +15,375 @@
  },
  "candidates": [],
  "bear": true,
- "updated": 1798324195
+ "updated": 1798324383,
+ "sourceError": null,
+ "fished": [
+  {
+   "coin": "BTW",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "NEXO",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "FF",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "BAT",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "XPL",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "XMR",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "CARDS",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "USELESS",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "BDX",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "TRAC",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "VET",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "KAG",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "RAY",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "ONDO",
+   "tags": [
+    "ηττημένοι",
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "AR",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "SPX",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "JTO",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "ICP",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "ZBCN",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "FLUID",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "M",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "BEAM",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "PI",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "FIGR_HELOC",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "SOSO",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "GRT",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "OKB",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "CAP",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "HASH",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "VVV",
+   "tags": [
+    "νικητές",
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "BTSE",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "DBR",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "DIEM",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "RLB",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "CC",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "STRCX",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "TAO",
+   "tags": [
+    "νικητές",
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "PIEVERSE",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "SN51",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "SKYAI",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "TRUMP",
+   "tags": [
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "BTC",
+   "tags": [
+    "trending"
+   ],
+   "traded": true
+  },
+  {
+   "coin": "LIT",
+   "tags": [
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "TAUFA",
+   "tags": [
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "PUMP",
+   "tags": [
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "XRP",
+   "tags": [
+    "trending"
+   ],
+   "traded": true
+  },
+  {
+   "coin": "KAS",
+   "tags": [
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "ZEC",
+   "tags": [
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "STRK",
+   "tags": [
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "NEAR",
+   "tags": [
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "PEARL",
+   "tags": [
+    "trending"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "ETH",
+   "tags": [
+    "trending"
+   ],
+   "traded": true
+  }
+ ]
 }
