@@ -19,6 +19,8 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}label{fon
 tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}[id^=auto] details table{margin-top:6px}td a{color:var(--acc);text-decoration:none}#top table,#trend table{margin-top:8px}label.check{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.picks label{flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;color:var(--fg);font-size:14px}.picks input{width:18px;height:18px}#save{width:100%;margin-bottom:8px}
 #buys button{padding:2px 8px}#buys table{margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.chips button{padding:2px 9px;font-size:12px}
+#wide{padding:3px 10px;font-weight:400}.box.wide{position:fixed!important;inset:0;z-index:10;overflow:auto!important;border-radius:0}
 #tip{min-height:66px;font-variant-numeric:tabular-nums}
 #chart{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
 svg{display:block;width:100%}svg text{fill:var(--mut);font-size:11px}
@@ -70,11 +72,15 @@ body{padding-bottom:80px}
   <details class="info"><summary>ⓘ Τι βλέπω</summary><div class="mut">Άγγιξε το γράφημα για τιμή και ημερομηνία. <span style="color:var(--s)">Γρήγορος μέσος</span> · <span style="color:var(--l)">αργός μέσος</span>. Οι κουκκίδες είναι αγορές (πράσινο) και πωλήσεις (κόκκινο) της δοκιμής στο παρελθόν, το ⊕ οι δικές σου αγορές.</div></details>
 </section>
 
-<section class="box" data-box="candles"><h2>Κεριά <select id="hcoin" aria-label="Νόμισμα κεριών"><option value="BTC-EUR">Bitcoin</option><option value="ETH-EUR">Ethereum</option><option value="SOL-EUR">Solana</option></select></h2>
+<section class="box" data-box="candles"><h2>Κεριά <select id="hcoin" aria-label="Νόμισμα κεριών"><option value="BTC-EUR">Bitcoin</option><option value="ETH-EUR">Ethereum</option><option value="SOL-EUR">Solana</option></select><button id="wide" type="button" aria-label="Μεγέθυνση">⤢</button></h2>
   <div class="ranges" id="sizes"><button data-s="86400">1 ημέρα</button><button data-s="21600">6 ώρες</button><button data-s="3600">1 ώρα</button></div>
+  <div class="chips" id="tools">
+    <button data-k="ma">MA</button><button data-k="ema">EMA</button><button data-k="boll">Bollinger</button><button data-k="rsi">RSI</button><button data-k="macd">MACD</button><button data-k="fib">Fib Retr.</button><button data-k="ext">Fib Ext.</button><button data-k="pivot">Pivot</button><button data-k="vol">Vol. Profile</button><button data-k="elliott">Elliott</button>
+  </div>
   <div id="hourTip" class="mut">Φόρτωση…</div>
   <div id="hourChart" style="touch-action:pan-y"></div>
-  <details class="info"><summary>ⓘ Πώς βγαίνει το σήμα</summary><div class="mut">72 κλεισμένα κεριά, <span style="color:var(--s)">EMA 9</span> · <span style="color:var(--l)">EMA 21</span>. Σήμα βγαίνει μόνο όταν συμφωνούν και οι 4 έλεγχοι, η τάση έχει δύναμη (ADX 20+) και ο RSI δεν είναι σε υπερβολή. Δεν είναι σύσταση.</div></details>
+  <div id="toolNotes" class="mut"></div>
+  <details class="info"><summary>ⓘ Πώς βγαίνει το σήμα</summary><div class="mut">72 κλεισμένα κεριά. <b>MA</b> 20/50, <b>EMA</b> 9/21. <b>Fib Retracement:</b> επίπεδα διόρθωσης της μεγαλύτερης κίνησης στην οθόνη. <b>Fib Extension:</b> στόχοι από τις τρεις τελευταίες στροφές. <b>Pivot:</b> από την προηγούμενη ημέρα (ή εβδομάδα στα ημερήσια). <b>Vol. Profile:</b> πόσος όγκος έγινε σε κάθε τιμή. <b>Elliott:</b> αυτόματη προσέγγιση των 3 βασικών κανόνων· διαφορετικοί αναλυτές μετρούν τα κύματα διαφορετικά. Τα εργαλεία είναι για να βλέπεις εσύ· το bot δεν τα χρησιμοποιεί για να αποφασίζει. Σήμα βγαίνει μόνο όταν συμφωνούν και οι 4 έλεγχοι, η τάση έχει δύναμη (ADX 20+) και ο RSI δεν είναι σε υπερβολή. Δεν είναι σύσταση.</div></details>
 </section>
 
 <section class="box" data-box="bot"><h2>Πορτοφόλια του bot (εικονικά)</h2>
@@ -135,6 +141,7 @@ body{padding-bottom:80px}
 <nav id="nav"><button class="on" data-b="wallet">Τιμή</button><button data-b="chart">Γράφημα</button><button data-b="candles">Κεριά</button><button data-b="bot">Bot</button><button data-b="market">Αγορά</button><button data-b="mine">Δικά μου</button></nav>
 
 <script src="analysis.js"></script>
+<script src="tools.js"></script>
 <script>
 // BORROW is the assumed daily cost of keeping a short position open.
 const FEE = 0.006, BORROW = 0.0003, DEFAULTS = {cash:1000, short:20, long:50, stop:0, bear:0};
@@ -531,33 +538,92 @@ loadAuto();
 setInterval(loadAuto, 300000);
 // Hourly candles of the selected coin.
 let hours = null, hourSel = null, size = 86400;
+// Which tools are switched on.
+let tools = new Set(['ema']);
+try { const saved = JSON.parse(localStorage.getItem('tools')); if (Array.isArray(saved)) tools = new Set(saved); } catch (e) {}
 function drawHours() {
+  document.querySelectorAll('#tools button').forEach(b => b.className = tools.has(b.dataset.k) ? 'on' : '');
   if (!hours) return;
-  const box = $('hourChart'), a = TA.analyze(hours.list);
-  if (!a) { box.innerHTML = ''; $('hourTip').textContent = 'Δεν υπάρχουν αρκετά κεριά.'; return; }
-  const from = Math.max(0, hours.list.length - 72), list = hours.list.slice(from), fast = a.fast.slice(from), slow = a.slow.slice(from);
+  const box = $('hourChart'), all = hours.list, a = TA.analyze(all);
+  if (!a) { box.innerHTML = ''; $('toolNotes').textContent = ''; $('hourTip').textContent = 'Δεν υπάρχουν αρκετά κεριά.'; return; }
+  const from = Math.max(0, all.length - 72), list = all.slice(from), closes = all.map(k => k.c);
   if (!box.clientWidth) return;
-  const W = box.clientWidth, H = chartHeight(275), R = 62, T = 8, B = 22, step = (W - R) / list.length;
-  const max = Math.max(...list.map(k => k.h)), min = Math.min(...list.map(k => k.l));
+  const wide = box.closest('.box').classList.contains('wide');
+  const W = box.clientWidth, H = wide ? Math.max(260, innerHeight - 330 - 90 * (tools.has('rsi') + tools.has('macd'))) : chartHeight(285);
+  const R = 62, T = 8, B = 22, step = (W - R) / list.length;
+  const cut = v => v.slice(from);
+  const lines = [], levels = [], notes = [];
+  if (tools.has('ma')) lines.push([cut(TOOLS.sma(closes, 20)), '#0ea5e9', 'MA 20'], [cut(TOOLS.sma(closes, 50)), '#db2777', 'MA 50']);
+  if (tools.has('ema')) lines.push([cut(TOOLS.ema(closes, 9)), 'var(--s)', 'EMA 9'], [cut(TOOLS.ema(closes, 21)), 'var(--l)', 'EMA 21']);
+  if (tools.has('boll')) { const bb = TOOLS.bollinger(closes); lines.push([cut(bb.up), '#64748b', 'Bollinger'], [cut(bb.low), '#64748b'], [cut(bb.mid), '#94a3b8']); }
+  const turns = TOOLS.swings(list, Math.max(0.008, a.atr * 2.5));
+  // Price range: the candles and lines, stretched a little to reach nearby levels.
+  const values = [...list.flatMap(k => [k.h, k.l]), ...lines.flatMap(l => l[0].filter(v => v !== null))];
+  let min = Math.min(...values), max = Math.max(...values);
+  const room = (max - min) * 0.25, floor = min - room, ceil = max + room;
+  const add = (price, label, c) => { if (price < floor || price > ceil) return false; levels.push([price, label, c]); min = Math.min(min, price); max = Math.max(max, price); return true; };
+  if (tools.has('fib')) { const f = TOOLS.retracement(list); f.levels.forEach(l => add(l.price, `${(l.r * 100).toFixed(1)}%`, '#d97706')); notes.push(`Fib Retracement της ${f.rising ? 'ανόδου' : 'πτώσης'}.`); }
+  if (tools.has('ext')) {
+    const e = TOOLS.extension(turns);
+    const off = e ? e.filter(l => !add(l.price, `×${l.r}`, '#059669')) : [];
+    if (!e) notes.push('Fib Extension: δεν υπάρχουν αρκετές στροφές.');
+    else if (off.length) notes.push(`Στόχοι εκτός γραφήματος: ${off.map(l => `×${l.r} ${eur(l.price)}`).join(', ')}.`);
+  }
+  if (tools.has('pivot')) {
+    const p = TOOLS.pivots(all, hours.size);
+    if (p) { p.levels.forEach(l => add(l.price, l.name, '#2563eb')); notes.push(`Pivot (${p.week ? 'προηγούμενης εβδομάδας' : 'προηγούμενης ημέρας'}): ${p.levels.map(l => `${l.name} ${eur(l.price)}`).join(' · ')}`); }
+  }
   const x = i => step * (i + .5), y = v => T + (max - v) / (max - min || 1) * (H - T - B);
   const num = v => (v * RATE).toLocaleString('el-GR', {maximumSignificantDigits:5});
   const at = t => new Date(t * 1000).toLocaleString('el-GR', {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
+  const poly = (v, c, yy = y) => `<polyline fill="none" stroke="${c}" stroke-width="1.3" points="${v.map((n, i) => n === null ? '' : `${x(i)},${yy(n)}`).join(' ')}"/>`;
+  let j = list.findIndex(k => k.t === hourSel);
+  const inside = j >= 0;
+  if (!inside) j = list.length - 1;
+  const marker = height => inside ? `<line x1="${x(j)}" x2="${x(j)}" y1="${T}" y2="${height}" stroke="var(--mut)" stroke-dasharray="4 3"/>` : '';
   let g = '';
   for (let k = 0; k < 4; k++) {
     const v = min + (max - min) * k / 3;
     g += `<line x1="0" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W-R+5}" y="${y(v)+4}">${num(v)}</text>`;
   }
-  let j = list.findIndex(k => k.t === hourSel);
-  if (j >= 0) g += `<line x1="${x(j)}" x2="${x(j)}" y1="${T}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="4 3"/>`;
-  else j = list.length - 1;
+  if (tools.has('vol')) {
+    const bins = TOOLS.volumeProfile(list), most = Math.max(...bins.map(b => b.volume)) || 1;
+    for (const b of bins) { const w = b.volume / most * (W - R) * .28; g += `<rect x="${W - R - w}" y="${y(b.high) + .5}" width="${w}" height="${Math.max(1, y(b.low) - y(b.high) - 1)}" fill="var(--acc)" opacity="${b.volume === most ? .45 : .18}"/>`; }
+    const top = bins.find(b => b.volume === most);
+    if (top) notes.push(`Περισσότερος όγκος γύρω στα ${eur((top.low + top.high) / 2)}.`);
+  }
+  g += marker(H - B);
   list.forEach((k, i) => {
-    const color = k.c >= k.o ? 'var(--up)' : 'var(--down)';
-    g += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${color}"/><rect x="${x(i) - step * .35}" y="${y(Math.max(k.o, k.c))}" width="${step * .7}" height="${Math.max(1, Math.abs(y(k.o) - y(k.c)))}" fill="${color}"/>`;
+    const c = k.c >= k.o ? 'var(--up)' : 'var(--down)';
+    g += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${c}"/><rect x="${x(i) - step * .35}" y="${y(Math.max(k.o, k.c))}" width="${step * .7}" height="${Math.max(1, Math.abs(y(k.o) - y(k.c)))}" fill="${c}"/>`;
   });
-  for (const [v, color] of [[fast, 'var(--s)'], [slow, 'var(--l)']])
-    g += `<polyline fill="none" stroke="${color}" stroke-width="1.5" points="${v.map((n, i) => `${x(i)},${y(n)}`).join(' ')}"/>`;
+  for (const [price, label, c] of levels) g += `<line x1="0" x2="${W-R}" y1="${y(price)}" y2="${y(price)}" stroke="${c}" stroke-dasharray="5 4" opacity=".8"/><text x="${c === '#2563eb' ? 46 : c === '#059669' ? 70 : 2}" y="${y(price)-2}" style="fill:${c}">${label}</text>`;
+  for (const [v, c] of lines) g += poly(v, c);
+  if (tools.has('elliott')) {
+    const w = TOOLS.elliott(turns);
+    if (w) {
+      g += `<polyline fill="none" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="2 3" points="${w.points.map(p => `${x(p.i)},${y(p.price)}`).join(' ')}"/>`;
+      g += w.points.map((p, n) => `<text x="${x(p.i)}" y="${y(p.price) + (p.high ? -4 : 12)}" text-anchor="middle" style="fill:var(--fg);font-weight:700">${n}</text>`).join('');
+      notes.push(`Elliott: πιθανό ${w.up ? 'ανοδικό' : 'πτωτικό'} κύμα 5 κινήσεων${w.points[5].open ? ' (η 5η δεν έχει κλείσει)' : ''}.`);
+    } else notes.push('Elliott: δεν υπάρχει τώρα καθαρό κύμα 5 κινήσεων.');
+  }
   g += `<text x="0" y="${H-6}">${at(list[0].t)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${at(list[list.length-1].t)}</text>`;
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg>`;
+  let html = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg>`;
+
+  // RSI and MACD get their own panels under the candles.
+  const P = 74, panel = (name, body) => `<div>${name}</div><svg viewBox="0 0 ${W} ${P}" height="${P}">${body}${marker(P)}</svg>`;
+  if (tools.has('rsi')) {
+    const v = cut(TOOLS.rsi(closes)), yy = n => 4 + (100 - n) / 100 * (P - 8);
+    html += panel(`RSI 14: <b>${v[j] === null ? '–' : Math.round(v[j])}</b>`, [30, 70].map(n => `<line x1="0" x2="${W-R}" y1="${yy(n)}" y2="${yy(n)}" stroke="var(--mut)" stroke-dasharray="3 3" opacity=".6"/><text x="${W-R+5}" y="${yy(n)+4}">${n}</text>`).join('') + poly(v, 'var(--l)', yy));
+  }
+  if (tools.has('macd')) {
+    const m = TOOLS.macd(closes), line = cut(m.line), sig = cut(m.signal), hist = cut(m.hist);
+    const top = Math.max(...[...line, ...sig, ...hist].map(Math.abs)) || 1, yy = n => P / 2 - n / top * (P / 2 - 4);
+    html += panel('MACD 12/26/9 · <span style="color:var(--acc)">MACD</span> / <span style="color:var(--s)">σήμα</span>',
+      hist.map((n, i) => `<rect x="${x(i) - step * .35}" y="${Math.min(yy(0), yy(n))}" width="${step * .7}" height="${Math.abs(yy(n) - yy(0))}" fill="var(--${n >= 0 ? 'up' : 'down'})" opacity=".45"/>`).join('') + poly(line, 'var(--acc)', yy) + poly(sig, 'var(--s)', yy));
+  }
+  box.innerHTML = html;
+  $('toolNotes').innerHTML = [lines.filter(l => l[2]).map(l => `<span style="color:${l[1]}">● ${l[2]}</span>`).join(' '), ...notes].filter(Boolean).map(n => `<div>${n}</div>`).join('');
   const k = list[j];
   const text = {short:'<b class="down">Σήμα short</b>: η τάση είναι καθοδική', long:'<b class="up">Ανοδική εικόνα</b>', wait:'<b>Αναμονή</b>: δεν υπάρχει καθαρό σήμα'}[a.signal];
   const checks = a.checks.map(c => `<span class="${c.up ? 'up' : 'down'}">${c.up ? '▲' : '▼'} ${c.name}</span>`).join('');
@@ -568,6 +634,18 @@ function drawHours() {
     if (hourSel !== list[i].t) { hourSel = list[i].t; drawHours(); }
   };
 }
+$('tools').onclick = e => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  if (!tools.delete(k)) tools.add(k);
+  localStorage.setItem('tools', JSON.stringify([...tools]));
+  drawHours();
+};
+$('wide').onclick = () => {
+  const on = $('wide').closest('.box').classList.toggle('wide');
+  $('wide').textContent = on ? '✕' : '⤢';
+  drawHours();
+};
 async function loadHours() {
   const pair = $('hcoin').value, chosen = size;
   document.querySelectorAll('#sizes button').forEach(b => b.className = Number(b.dataset.s) === size ? 'on' : '');
