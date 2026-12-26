@@ -16,7 +16,7 @@ button,select{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid
 .ranges{display:flex;gap:6px;margin-bottom:8px}.ranges button{flex:1;padding:6px}
 .ranges button.on{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
 form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;justify-content:flex-end}input{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}form button{grid-column:1/-1}
-tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}#auto details table{margin-top:6px}#top table,#trend table{margin-top:8px}label.check{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px}
+tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}[id^=auto] details table{margin-top:6px}td a{color:var(--acc);text-decoration:none}#top table,#trend table{margin-top:8px}label.check{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.picks label{flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;color:var(--fg);font-size:14px}.picks input{width:18px;height:18px}#save{width:100%;margin-bottom:8px}
 #buys button{padding:2px 8px}#buys table{margin-bottom:8px}
 #tip{min-height:66px;font-variant-numeric:tabular-nums}
@@ -75,9 +75,14 @@ body{padding-bottom:80px}
   <details class="info"><summary>ⓘ Πώς βγαίνει το σήμα</summary><div class="mut">72 κλεισμένα κεριά, <span style="color:var(--s)">EMA 9</span> · <span style="color:var(--l)">EMA 21</span>. Σήμα βγαίνει μόνο όταν συμφωνούν και οι 4 έλεγχοι, η τάση έχει δύναμη (ADX 20+) και ο RSI δεν είναι σε υπερβολή. Δεν είναι σύσταση.</div></details>
 </section>
 
-<section class="box" data-box="bot"><h2>Αυτόματο bot (εικονικό)</h2>
-  <div id="auto" class="mut">Φόρτωση…</div>
-  <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Ελέγχει περίπου κάθε ώρα, ως 5 θέσεις. Αγοράζει νομίσματα με άνοδο 5% ως 30% στο 24ωρο, όγκο ×1,5 και σήμα ανόδου. Ανοίγει ως 3 short σε hot και trending νομίσματα με σήμα short. Το stop-loss (3% ως 10%) και η έξοδος μακριά από την κορυφή ή το χαμηλό (4% ως 12%) προσαρμόζονται στη μεταβλητότητα κάθε νομίσματος. Προμήθεια 0,6% ανά πράξη.<br><b>Δοκιμή 28/9 – 24/12/2026, 30 νομίσματα, ανά 29 ημέρες από 1.000 €:</b> 838, 786, 899 € (το παλιό bot: 642, 769, 888 €). Το Bitcoin έπεσε 37% στην ίδια περίοδο. <b>Και στις τρεις περιόδους το bot έχασε.</b></div></details>
+<section class="box" data-box="bot"><h2>Πορτοφόλια του bot (εικονικά)</h2>
+  <div class="tabs"><button class="on" data-t="p-long">Long BTC+ETH</button><button data-t="p-short">Short</button></div>
+  <div class="pane on" id="p-long"><div id="auto-long" class="mut">Φόρτωση…</div>
+    <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Κρατάει BTC και ETH όσο ο μέσος 20 ημερών είναι πάνω από τον 50. Προμήθεια 0,6%.<br><b>Δοκιμή από 1.000 €:</b> 2016-2023: 30.191 € · 2018: 621 € · 2024 ως σήμερα: 1.524 €. Μέγιστη βουτιά 66%. Το παρελθόν δεν εγγυάται το μέλλον.</div></details>
+  </div>
+  <div class="pane" id="p-short"><div id="auto-short" class="mut">Φόρτωση…</div>
+    <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Ανοίγει ως 5 short μόνο όταν το Bitcoin είναι κάτω από τον μέσο 100 ημερών, στα πιο αδύναμα νομίσματα των 30 ημερών με τζίρο από 100.000 €. Κλείνει στο +15%, όταν η τιμή περάσει τον μέσο 20 ημερών ή όταν γυρίσει το Bitcoin. Προμήθεια 0,6% και κόστος 0,03% την ημέρα.<br><b>Δοκιμή από 1.000 €:</b> 2016-2023: 796 € · 2018: 1.533 € · 2024 ως σήμερα: 765 € · από 4/2025: 1.052 €. <b>Κερδίζει σε πτωτικές περιόδους, αλλά συνολικά έχασε.</b></div></details>
+  </div>
 </section>
 
 <section class="box" data-box="market"><h2>Αγορά</h2>
@@ -474,27 +479,34 @@ async function loadTrend() {
 }
 loadTrend();
 setInterval(loadTrend, 300000);
-// The hourly bot writes its virtual portfolio to the bot-data branch.
+// Every hour the bot writes its two virtual portfolios to the bot-data branch.
+const when = t => new Date(t * 1000).toLocaleString('el-GR', {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
+function bookHtml(book, updated) {
+  // Result of an open position at the last check, after the buy fee.
+  const result = p => p.side === 'short' ? (1 - 0.006) * (2 - p.price / p.entry) - 1 : p.units * p.price / p.paid - 1;
+  const coin = c => `<a href="#" data-pair="${esc(c)}-EUR">${esc(c)} ›</a>`;
+  const held = book.positions.map(p => `<tr><td>${coin(p.coin)}${p.side === 'short' ? ' <span class="down">short</span>' : ''}<div class="mut">${esc(p.why)}</div></td><td>${eur(Number(p.paid))}</td><td>${pct(result(p))}</td></tr>`).join('');
+  const done = book.trades.slice(-15).reverse().map(t => `<tr><td>${when(t.t)}<div class="mut">${esc(t.why || '')}</div></td><td>${esc(t.side)} ${esc(t.coin)}</td><td>${eur(Number(t.price))}</td><td class="${t.pnl >= 0 ? 'up' : 'down'}">${t.pnl === undefined ? '' : eur(Number(t.pnl))}</td></tr>`).join('');
+  return `<div class="big">${eur(Number(book.value))}</div>${pct(book.value / 1000 - 1)} από ${when(book.started)}
+    <div class="mut">Ελεύθερα: ${eur(Number(book.cash))} · Τελευταίος έλεγχος ${when(updated)}</div>
+    ${held ? `<table><tr><th>Θέση και γιατί</th><th>Έβαλε</th><th>Αποτέλεσμα</th></tr>${held}</table>` : '<div class="mut">Δεν έχει ανοιχτή θέση· περιμένει.</div>'}
+    ${done ? `<details><summary>Τελευταίες πράξεις</summary><table><tr><th>Πότε και γιατί</th><th>Πράξη</th><th>Τιμή</th><th>Κέρδος/ζημία</th></tr>${done}</table></details>` : ''}`;
+}
 async function loadAuto() {
+  const boxes = [$('auto-long'), $('auto-short')];
   try {
-    const r = await fetch('https://raw.githubusercontent.com/undernoizer17/minus/bot-data/state.json?' + Math.floor(Date.now() / 300000));
-    if (r.status === 404) { $('auto').textContent = 'Δεν έχει τρέξει ακόμη.'; return; }
+    const r = await fetch('https://raw.githubusercontent.com/undernoizer17/minus/bot-data/portfolios.json?' + Math.floor(Date.now() / 300000));
+    if (r.status === 404) { boxes.forEach(b => b.textContent = 'Δεν έχει τρέξει ακόμη.'); return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const s = await r.json();
-    const when = t => new Date(t * 1000).toLocaleString('el-GR', {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
-    const result = p => p.side === 'short' ? (1 - 0.006) * (2 - p.price / p.entry) - 1 : p.units * p.price / p.paid - 1;
-    const held = s.positions.map(p => `<tr><td>${esc(p.coin)}${p.side === 'short' ? ' <span class="down">short</span>' : ''}</td><td>${eur(Number(p.paid))}</td><td>${pct(result(p))}</td></tr>`).join('');
-    const words = {short:'<b class="down">short</b>', long:'<b class="up">ανοδικό</b>', wait:'αναμονή'};
-    const watch = (s.watch || []).map(w => `<tr class="go" data-pair="${esc(w.coin)}-EUR"><td>${esc(w.coin)} › <span class="mut">${esc(w.tags.join(', '))}</span></td><td>${pct(Number(w.change))}</td><td>${Number(w.rsi)}</td><td>${Number(w.adx) || ''}</td><td>${words[w.signal] || ''}</td></tr>`).join('');
-    const done = s.trades.slice(-15).reverse().map(t => `<tr><td>${when(t.t)}</td><td>${esc(t.side)} ${esc(t.coin)}</td><td>${eur(Number(t.price))}</td><td class="${t.pnl >= 0 ? 'up' : 'down'}">${t.pnl === undefined ? '' : eur(Number(t.pnl))}</td></tr>`).join('');
-    $('auto').className = '';
-    $('auto').innerHTML = `<div class="big">${eur(Number(s.value))}</div>${pct(s.value / 1000 - 1)} από ${when(s.started)}
-      <div class="mut">Ελεύθερα: ${eur(Number(s.cash))} · Τελευταίος έλεγχος ${when(s.updated)}</div>
-      ${held ? `<table><tr><th>Κρατάει</th><th>Έβαλε</th><th>Αποτέλεσμα</th></tr>${held}</table>` : '<div class="mut">Δεν κρατάει κανένα νόμισμα.</div>'}
-      ${watch ? `<details><summary>Hot και trending: ωριαία ανάλυση</summary><table><tr><th>Νόμισμα</th><th>24 ώρες</th><th>RSI</th><th>ADX</th><th>Σήμα</th></tr>${watch}</table></details>` : ''}
-      ${done ? `<details><summary>Τελευταίες πράξεις</summary><table><tr><th>Πότε</th><th>Πράξη</th><th>Τιμή</th><th>Κέρδος/ζημία</th></tr>${done}</table></details>` : ''}`;
+    boxes.forEach(b => b.className = '');
+    $('auto-long').innerHTML = bookHtml(s.long, s.updated);
+    const weak = (s.candidates || []).map(c => `<tr class="go" data-pair="${esc(c.coin)}-EUR"><td>${esc(c.coin)} ›</td><td>${pct(Number(c.change))}</td></tr>`).join('');
+    const mood = s.bear === true ? 'Το Bitcoin είναι σε πτωτική αγορά, άρα ανοίγει short.' : s.bear === false ? 'Το Bitcoin είναι σε ανοδική αγορά, άρα δεν ανοίγει short.' : '';
+    $('auto-short').innerHTML = bookHtml(s.short, s.updated) + `<div class="mut">${mood}</div>`
+      + (weak ? `<details><summary>Τα πιο αδύναμα τώρα</summary><table><tr><th>Νόμισμα</th><th>30 ημέρες</th></tr>${weak}</table></details>` : '');
   } catch (e) {
-    if (!$('auto').querySelector('table')) $('auto').textContent = 'Δεν φορτώθηκε το bot τάσεων (' + e.message + ').';
+    for (const b of boxes) if (!b.querySelector('.big')) b.textContent = 'Δεν φορτώθηκε το bot (' + e.message + ').';
   }
 }
 loadAuto();
@@ -575,9 +587,10 @@ document.querySelectorAll('.tabs').forEach(tabs => tabs.onclick = e => {
   if (!t) return;
   for (const x of tabs.children) { x.classList.toggle('on', x.dataset.t === t); $(x.dataset.t).classList.toggle('on', x.dataset.t === t); }
 });
-$('trend').onclick = $('auto').onclick = $('top').onclick = e => {
-  const row = e.target.closest('tr[data-pair]');
+$('trend').onclick = $('p-long').onclick = $('p-short').onclick = $('top').onclick = e => {
+  const row = e.target.closest('[data-pair]');
   if (!row) return;
+  e.preventDefault();
   const pair = row.dataset.pair;
   addCoin($('coin'), pair); addCoin($('hcoin'), pair);
   $('coin').value = $('hcoin').value = pair;
