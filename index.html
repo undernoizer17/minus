@@ -86,13 +86,15 @@ body{padding-bottom:80px}
 </section>
 
 <section class="box" data-box="market"><h2>Αγορά</h2>
-  <div class="tabs"><button class="on" data-t="p-trend">Τάσεις τώρα</button><button data-t="p-top">Top 50</button></div>
+  <div class="tabs"><button class="on" data-t="p-trend">Τάσεις τώρα</button><button data-t="p-top">Top 100</button></div>
   <div class="pane on" id="p-trend">
     <div id="trend" class="mut">Φόρτωση…</div>
     <details class="info"><summary>ⓘ Τι είναι</summary><div class="mut">Η μεγαλύτερη άνοδος 24 ωρών στην Coinbase σε ευρώ, με τζίρο από 100.000 €. «×2» σημαίνει διπλάσιες συναλλαγές από τον μέσο του μήνα. Ό,τι ανεβαίνει απότομα μπορεί να πέσει απότομα.</div></details>
   </div>
   <div class="pane" id="p-top">
     <div class="mut">Κατάταξη CoinGecko. Πάτα όσα έχουν › για γράφημα και κεριά.</div>
+    <input id="search" type="search" placeholder="Αναζήτηση: όνομα ή σύμβολο" aria-label="Αναζήτηση νομίσματος" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:6px">
+    <div id="none" class="mut" hidden>Δεν βρέθηκε στα 100 πρώτα.</div>
     <div id="top" class="mut">Φόρτωση…</div>
   </div>
 </section>
@@ -410,7 +412,7 @@ async function getJson(url) {
 async function loadTop() {
   try {
     const [coins, products] = await Promise.all([
-      getJson('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=50&page=1'),
+      getJson('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=100&page=1'),
       getJson('https://api.exchange.coinbase.com/products')]);
     const pairs = new Set(products.filter(p => p.quote_currency === 'EUR' && p.status === 'online').map(p => p.id));
     const list = coins.map((c, i) => {
@@ -422,6 +424,7 @@ async function loadTop() {
     $('top').innerHTML = `<table><tr><th>Νόμισμα</th><th>Τιμή</th><th>24 ώρες</th></tr>${list.map(c =>
       `<tr${c.pair ? ` class="go" data-pair="${esc(c.pair)}"` : ''}><td>${c.rank}. ${esc(c.name)} <span class="mut">${esc(c.symbol)}</span>${c.pair ? ' ›' : ''}</td>
       <td>${typeof c.price === 'number' ? eur(c.price) : '–'}</td><td>${typeof c.change === 'number' ? pct(c.change / 100) : '–'}</td></tr>`).join('')}</table>`;
+    filterTop();
     const select = $('coin'), current = select.value;
     select.replaceChildren(...list.filter(c => c.pair).map(c => new Option(c.name, c.pair)));
     if (![...select.options].some(o => o.value === current)) select.add(new Option(current.split('-')[0], current));
@@ -587,6 +590,19 @@ document.querySelectorAll('.tabs').forEach(tabs => tabs.onclick = e => {
   if (!t) return;
   for (const x of tabs.children) { x.classList.toggle('on', x.dataset.t === t); $(x.dataset.t).classList.toggle('on', x.dataset.t === t); }
 });
+// Hides the rows that do not match the search; the header row stays.
+function filterTop() {
+  const q = $('search').value.trim().toLowerCase(), rows = [...$('top').querySelectorAll('tr')].slice(1);
+  let shown = 0;
+  for (const row of rows) {
+    // Name and symbol only, not the rank in front of them.
+    const match = row.cells[0].textContent.replace(/^\d+\.\s*/, '').toLowerCase().includes(q);
+    row.hidden = !match;
+    shown += match;
+  }
+  $('none').hidden = !rows.length || shown > 0;
+}
+$('search').oninput = filterTop;
 $('trend').onclick = $('p-long').onclick = $('p-short').onclick = $('top').onclick = e => {
   const row = e.target.closest('[data-pair]');
   if (!row) return;
