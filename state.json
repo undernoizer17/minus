@@ -8,11 +8,11 @@
    "units": 397.9183346677342,
    "paid": 200,
    "entry": 0.4996,
-   "price": 0.4996,
+   "price": 0.4998,
    "peak": 0.4996,
    "low": 0.4996,
    "since": 1798320938,
-   "checked": 1798321012
+   "checked": 1798321655
   }
  ],
  "trades": [
@@ -23,15 +23,16 @@
    "price": 0.4996
   }
  ],
- "value": 998.7999486111112,
- "updated": 1798321012,
+ "value": 998.7199184163998,
+ "updated": 1798321655,
  "watch": [
   {
    "coin": "ADA",
    "signal": "wait",
    "down": true,
    "rsi": 46,
-   "change": -0.0255944517833554,
+   "adx": 28,
+   "change": -0.023447820343461157,
    "tags": [
     "hot"
    ]
@@ -41,7 +42,8 @@
    "signal": "wait",
    "down": false,
    "rsi": 48,
-   "change": -0.015037593984962516,
+   "adx": 17,
+   "change": -0.012267510882469357,
    "tags": [
     "hot"
    ]
@@ -51,17 +53,19 @@
    "signal": "wait",
    "down": false,
    "rsi": 51,
-   "change": -0.014031358552719198,
+   "adx": 12,
+   "change": -0.013238759920370713,
    "tags": [
     "hot"
    ]
   },
   {
    "coin": "DOT",
-   "signal": "short",
+   "signal": "wait",
    "down": true,
    "rsi": 40,
-   "change": -0.042728492048285216,
+   "adx": 37,
+   "change": -0.04234527687296419,
    "tags": [
     "hot"
    ]
@@ -71,17 +75,19 @@
    "signal": "wait",
    "down": false,
    "rsi": 54,
-   "change": -0.011925949896178678,
+   "adx": 11,
+   "change": -0.010422565596095223,
    "tags": [
     "hot"
    ]
   },
   {
    "coin": "LTC",
-   "signal": "long",
+   "signal": "wait",
    "down": false,
    "rsi": 55,
-   "change": 0.0019361577459047208,
+   "adx": 12,
+   "change": -0.0002802333579600136,
    "tags": [
     "hot"
    ]
@@ -91,10 +97,10 @@
    "signal": "wait",
    "down": true,
    "rsi": 48,
-   "change": -0.024471246285614368,
+   "adx": 19,
+   "change": -0.023072889355007842,
    "tags": [
-    "hot",
-    "trending"
+    "hot"
    ]
   },
   {
@@ -102,7 +108,8 @@
    "signal": "wait",
    "down": true,
    "rsi": 49,
-   "change": -0.021070540505169433,
+   "adx": 19,
+   "change": -0.0191074466692841,
    "tags": [
     "hot",
     "trending"
