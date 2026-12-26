@@ -1,0 +1,19 @@
+{
+ "long": {
+  "cash": 1000,
+  "started": 1798323317,
+  "positions": [],
+  "trades": [],
+  "value": 1000
+ },
+ "short": {
+  "cash": 1000,
+  "started": 1798323317,
+  "positions": [],
+  "trades": [],
+  "value": 1000
+ },
+ "candidates": [],
+ "bear": true,
+ "updated": 1798323317
+}
