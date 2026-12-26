@@ -15,7 +15,7 @@
  },
  "candidates": [],
  "bear": true,
- "updated": 1798324573,
+ "updated": 1798324658,
  "sourceError": null,
  "fished": [
   {
@@ -33,14 +33,14 @@
    "traded": false
   },
   {
-   "coin": "FF",
+   "coin": "XMR",
    "tags": [
     "ηττημένοι"
    ],
    "traded": false
   },
   {
-   "coin": "BAT",
+   "coin": "FF",
    "tags": [
     "ηττημένοι"
    ],
@@ -54,7 +54,7 @@
    "traded": false
   },
   {
-   "coin": "XMR",
+   "coin": "BAT",
    "tags": [
     "ηττημένοι"
    ],
@@ -68,13 +68,6 @@
    "traded": false
   },
   {
-   "coin": "BDX",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "traded": false
-  },
-  {
    "coin": "TRAC",
    "tags": [
     "ηττημένοι"
@@ -82,7 +75,7 @@
    "traded": false
   },
   {
-   "coin": "USELESS",
+   "coin": "BDX",
    "tags": [
     "ηττημένοι"
    ],
@@ -103,15 +96,21 @@
    "traded": false
   },
   {
-   "coin": "ONDO",
+   "coin": "USELESS",
    "tags": [
-    "ηττημένοι",
-    "trending"
+    "ηττημένοι"
    ],
    "traded": false
   },
   {
    "coin": "AR",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "ZBCN",
    "tags": [
     "ηττημένοι"
    ],
@@ -125,9 +124,10 @@
    "traded": false
   },
   {
-   "coin": "ZBCN",
+   "coin": "ONDO",
    "tags": [
-    "ηττημένοι"
+    "ηττημένοι",
+    "trending"
    ],
    "traded": false
   },
@@ -153,28 +153,21 @@
    "traded": false
   },
   {
-   "coin": "JTO",
+   "coin": "DOT",
    "tags": [
     "ηττημένοι"
+   ],
+   "traded": true
+  },
+  {
+   "coin": "KAU",
+   "tags": [
+    "νικητές"
    ],
    "traded": false
   },
   {
    "coin": "BEAM",
-   "tags": [
-    "νικητές"
-   ],
-   "traded": false
-  },
-  {
-   "coin": "GRT",
-   "tags": [
-    "νικητές"
-   ],
-   "traded": false
-  },
-  {
-   "coin": "M",
    "tags": [
     "νικητές"
    ],
@@ -189,6 +182,13 @@
   },
   {
    "coin": "DCR",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "M",
    "tags": [
     "νικητές"
    ],
@@ -217,14 +217,14 @@
    "traded": false
   },
   {
-   "coin": "HASH",
+   "coin": "CAP",
    "tags": [
     "νικητές"
    ],
    "traded": false
   },
   {
-   "coin": "CAP",
+   "coin": "HASH",
    "tags": [
     "νικητές"
    ],
