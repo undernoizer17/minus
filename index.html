@@ -16,7 +16,7 @@ button,select{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid
 .ranges{display:flex;gap:6px;margin-bottom:8px}.ranges button{flex:1;padding:6px}
 .ranges button.on{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
 form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;justify-content:flex-end}input{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}form button{grid-column:1/-1}
-tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}#top table,#trend table{margin-top:8px}label.check{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px}
+tr.go{cursor:pointer}tr.go td:first-child{color:var(--acc)}#auto details table{margin-top:6px}#top table,#trend table{margin-top:8px}label.check{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.picks label{flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;color:var(--fg);font-size:14px}.picks input{width:18px;height:18px}#save{width:100%;margin-bottom:8px}
 #buys button{padding:2px 8px}#buys table{margin-bottom:8px}
 #tip{min-height:66px;font-variant-numeric:tabular-nums}
@@ -47,9 +47,16 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
 
 <div id="out"></div>
 
+<div class="card"><h2>Κεριά και ανάλυση</h2>
+  <div class="ranges" id="sizes"><button data-s="86400">1 ημέρα</button><button data-s="21600">6 ώρες</button><button data-s="3600">1 ώρα</button></div>
+  <div id="hourTip" class="mut">Φόρτωση…</div>
+  <div id="hourChart" style="touch-action:pan-y"></div>
+  <div class="mut">Τα 72 τελευταία κλεισμένα κεριά του νομίσματος που έχεις επιλέξει πάνω. Η ανάλυση αφορά το διάστημα που διάλεξες. <span style="color:var(--s)">EMA 9</span> · <span style="color:var(--l)">EMA 21</span>. Άγγιξε ένα κερί για τις τιμές του. Δεν είναι σύσταση.</div>
+</div>
+
 <div class="card"><h2>Αυτόματο bot τάσεων (εικονικό)</h2>
   <div id="auto" class="mut">Φόρτωση…</div>
-  <div class="mut">Ελέγχει περίπου κάθε ώρα. Αγοράζει ως 5 νομίσματα με άνοδο 5% ως 30% στο 24ωρο, όγκο τουλάχιστον ×1,5 και τζίρο από 100.000 €. Πουλάει όταν πέσουν 8% από την κορυφή ή μετά από 7 ημέρες. Προμήθεια 0,6% ανά πράξη. Η στρατηγική δεν έχει δοκιμαστεί στο παρελθόν.</div>
+  <div class="mut">Ελέγχει περίπου κάθε ώρα. Αγοράζει ως 5 νομίσματα με άνοδο 5% ως 30% στο 24ωρο, όγκο τουλάχιστον ×1,5 και τζίρο από 100.000 €. Πουλάει όταν πέσουν 8% από την κορυφή ή μετά από 7 ημέρες. Ανοίγει ως 3 short σε hot (μεγαλύτερος τζίρος) και trending (CoinGecko) νομίσματα με καθοδική ωριαία τάση, και τα κλείνει στο +5% από την είσοδο, σε ανάκαμψη 5% από το χαμηλό, όταν γυρίσει η τάση ή μετά από 48 ώρες. Προμήθεια 0,6% ανά πράξη. Η στρατηγική δεν έχει δοκιμαστεί στο παρελθόν.</div>
 </div>
 
 <div class="card"><h2>Τάσεις τώρα</h2>
@@ -81,6 +88,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;t
   <div class="mut">Το stop-loss ελέγχεται μόνο στο κλείσιμο της ημέρας, άρα η ζημία μπορεί να είναι μεγαλύτερη. Μετά από stop-loss περιμένει νέα ανοδική τάση. Οι αλλαγές ξαναϋπολογίζουν και το εικονικό πορτοφόλι.</div>
 </details>
 
+<script src="analysis.js"></script>
 <script>
 // BORROW is the assumed daily cost of keeping a short position open.
 const FEE = 0.006, BORROW = 0.0003, DEFAULTS = {cash:1000, short:20, long:50, stop:0, bear:0};
@@ -434,12 +442,16 @@ async function loadAuto() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const s = await r.json();
     const when = t => new Date(t * 1000).toLocaleString('el-GR', {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
-    const held = s.positions.map(p => `<tr><td>${esc(p.coin)}</td><td>${eur(Number(p.paid))}</td><td>${pct(p.units * p.price / p.paid - 1)}</td></tr>`).join('');
+    const result = p => p.side === 'short' ? (1 - 0.006) * (2 - p.price / p.entry) - 1 : p.units * p.price / p.paid - 1;
+    const held = s.positions.map(p => `<tr><td>${esc(p.coin)}${p.side === 'short' ? ' <span class="down">short</span>' : ''}</td><td>${eur(Number(p.paid))}</td><td>${pct(result(p))}</td></tr>`).join('');
+    const words = {short:'<b class="down">short</b>', long:'<b class="up">ανοδικό</b>', wait:'αναμονή'};
+    const watch = (s.watch || []).map(w => `<tr class="go" data-pair="${esc(w.coin)}-EUR"><td>${esc(w.coin)} › <span class="mut">${esc(w.tags.join(', '))}</span></td><td>${pct(Number(w.change))}</td><td>${Number(w.rsi)}</td><td>${words[w.signal] || ''}</td></tr>`).join('');
     const done = s.trades.slice(-15).reverse().map(t => `<tr><td>${when(t.t)}</td><td>${esc(t.side)} ${esc(t.coin)}</td><td>${eur(Number(t.price))}</td><td class="${t.pnl >= 0 ? 'up' : 'down'}">${t.pnl === undefined ? '' : eur(Number(t.pnl))}</td></tr>`).join('');
     $('auto').className = '';
     $('auto').innerHTML = `<div class="big">${eur(Number(s.value))}</div>${pct(s.value / 1000 - 1)} από ${when(s.started)}
       <div class="mut">Ελεύθερα: ${eur(Number(s.cash))} · Τελευταίος έλεγχος ${when(s.updated)}</div>
       ${held ? `<table><tr><th>Κρατάει</th><th>Έβαλε</th><th>Αποτέλεσμα</th></tr>${held}</table>` : '<div class="mut">Δεν κρατάει κανένα νόμισμα.</div>'}
+      ${watch ? `<details><summary>Hot και trending: ωριαία ανάλυση</summary><table><tr><th>Νόμισμα</th><th>24 ώρες</th><th>RSI</th><th>Σήμα</th></tr>${watch}</table></details>` : ''}
       ${done ? `<details><summary>Τελευταίες πράξεις</summary><table><tr><th>Πότε</th><th>Πράξη</th><th>Τιμή</th><th>Κέρδος/ζημία</th></tr>${done}</table></details>` : ''}`;
   } catch (e) {
     if (!$('auto').querySelector('table')) $('auto').textContent = 'Δεν φορτώθηκε το bot τάσεων (' + e.message + ').';
@@ -447,7 +459,64 @@ async function loadAuto() {
 }
 loadAuto();
 setInterval(loadAuto, 300000);
-$('trend').onclick = $('top').onclick = e => {
+// Hourly candles of the selected coin.
+let hours = null, hourSel = null, size = 86400;
+function drawHours() {
+  if (!hours) return;
+  const box = $('hourChart'), a = TA.analyze(hours.list);
+  if (!a) { box.innerHTML = ''; $('hourTip').textContent = 'Δεν υπάρχουν αρκετά κεριά.'; return; }
+  const from = Math.max(0, hours.list.length - 72), list = hours.list.slice(from), fast = a.fast.slice(from), slow = a.slow.slice(from);
+  const W = box.clientWidth, H = 240, R = 62, T = 8, B = 22, step = (W - R) / list.length;
+  const max = Math.max(...list.map(k => k.h)), min = Math.min(...list.map(k => k.l));
+  const x = i => step * (i + .5), y = v => T + (max - v) / (max - min || 1) * (H - T - B);
+  const num = v => v.toLocaleString('el-GR', {maximumSignificantDigits:5});
+  const at = t => new Date(t * 1000).toLocaleString('el-GR', {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
+  let g = '';
+  for (let k = 0; k < 4; k++) {
+    const v = min + (max - min) * k / 3;
+    g += `<line x1="0" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W-R+5}" y="${y(v)+4}">${num(v)}</text>`;
+  }
+  let j = list.findIndex(k => k.t === hourSel);
+  if (j >= 0) g += `<line x1="${x(j)}" x2="${x(j)}" y1="${T}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="4 3"/>`;
+  else j = list.length - 1;
+  list.forEach((k, i) => {
+    const color = k.c >= k.o ? 'var(--up)' : 'var(--down)';
+    g += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${color}"/><rect x="${x(i) - step * .35}" y="${y(Math.max(k.o, k.c))}" width="${step * .7}" height="${Math.max(1, Math.abs(y(k.o) - y(k.c)))}" fill="${color}"/>`;
+  });
+  for (const [v, color] of [[fast, 'var(--s)'], [slow, 'var(--l)']])
+    g += `<polyline fill="none" stroke="${color}" stroke-width="1.5" points="${v.map((n, i) => `${x(i)},${y(n)}`).join(' ')}"/>`;
+  g += `<text x="0" y="${H-6}">${at(list[0].t)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${at(list[list.length-1].t)}</text>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg>`;
+  const k = list[j];
+  const text = {short:'<b class="down">Σήμα short</b>: η τάση είναι καθοδική', long:'<b class="up">Ανοδική εικόνα</b>', wait:'<b>Αναμονή</b>: δεν υπάρχει καθαρό σήμα'}[a.signal];
+  $('hourTip').innerHTML = `<div>${text} · RSI ${Math.round(a.rsi)}</div>
+    <div>${at(k.t)}: άνοιγμα ${num(k.o)} · υψηλό ${num(k.h)} · χαμηλό ${num(k.l)} · κλείσιμο ${num(k.c)} €</div>`;
+  box.onpointerdown = box.onpointermove = e => {
+    const i = Math.max(0, Math.min(list.length - 1, Math.floor((e.clientX - box.getBoundingClientRect().left) / step)));
+    if (hourSel !== list[i].t) { hourSel = list[i].t; drawHours(); }
+  };
+}
+async function loadHours() {
+  const pair = $('coin').value, chosen = size;
+  document.querySelectorAll('#sizes button').forEach(b => b.className = Number(b.dataset.s) === size ? 'on' : '');
+  if (hours?.pair !== pair || hours.size !== size) { hours = null; hourSel = null; $('hourChart').innerHTML = ''; $('hourTip').textContent = 'Φόρτωση…'; }
+  try {
+    const rows = await getJson(`https://api.exchange.coinbase.com/products/${pair}/candles?granularity=${chosen}`);
+    if (pair !== $('coin').value || chosen !== size) return;
+    hours = {pair, size: chosen, list: TA.candles(rows, Date.now() / 1000, chosen)};
+    drawHours();
+  } catch (e) {
+    if (!hours) $('hourTip').textContent = 'Δεν φορτώθηκαν τα κεριά (' + e.message + ').';
+  }
+}
+$('sizes').onclick = e => {
+  if (!e.target.dataset.s) return;
+  size = Number(e.target.dataset.s); loadHours();
+};
+loadHours();
+setInterval(loadHours, 60000);
+addEventListener('resize', drawHours);
+$('trend').onclick = $('auto').onclick = $('top').onclick = e => {
   const row = e.target.closest('tr[data-pair]');
   if (!row) return;
   const pair = row.dataset.pair, select = $('coin');
@@ -458,8 +527,8 @@ $('trend').onclick = $('top').onclick = e => {
 };
 loadTop();
 setInterval(loadTop, 300000);
-$('coin').onchange = () => { $('out').innerHTML = ''; view = null; sel = null; showBuys(); update(); };
-$('refresh').onclick = update;
+$('coin').onchange = () => { $('out').innerHTML = ''; view = null; sel = null; showBuys(); update(); loadHours(); };
+$('refresh').onclick = () => { update(); loadHours(); };
 $('reset').onclick = () => {
   if (confirm('Να ξεκινήσει το εικονικό πορτοφόλι από την αρχή;')) { localStorage.removeItem('start-' + $('coin').value); update(); }
 };
