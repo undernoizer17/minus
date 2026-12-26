@@ -1,8 +1,112 @@
 {
- "cash": 1000,
+ "cash": 800,
  "started": 1798208925,
- "positions": [],
- "trades": [],
- "value": 1000,
- "updated": 1798317535
+ "positions": [
+  {
+   "coin": "DOT",
+   "side": "short",
+   "units": 397.9183346677342,
+   "paid": 200,
+   "entry": 0.4996,
+   "price": 0.4996,
+   "peak": 0.4996,
+   "low": 0.4996,
+   "since": 1798320938,
+   "checked": 1798320938
+  }
+ ],
+ "trades": [
+  {
+   "t": 1798320938,
+   "coin": "DOT",
+   "side": "Άνοιγμα short",
+   "price": 0.4996
+  }
+ ],
+ "value": 998.8,
+ "updated": 1798320938,
+ "watch": [
+  {
+   "coin": "ADA",
+   "signal": "wait",
+   "down": true,
+   "rsi": 46,
+   "change": -0.02716314398943198,
+   "tags": [
+    "hot"
+   ]
+  },
+  {
+   "coin": "ALGO",
+   "signal": "wait",
+   "down": false,
+   "rsi": 48,
+   "change": -0.015037593984962516,
+   "tags": [
+    "hot"
+   ]
+  },
+  {
+   "coin": "BTC",
+   "signal": "wait",
+   "down": false,
+   "rsi": 51,
+   "change": -0.013405441909178917,
+   "tags": [
+    "hot"
+   ]
+  },
+  {
+   "coin": "DOT",
+   "signal": "short",
+   "down": true,
+   "rsi": 40,
+   "change": -0.042728492048285216,
+   "tags": [
+    "hot"
+   ]
+  },
+  {
+   "coin": "ETH",
+   "signal": "wait",
+   "down": false,
+   "rsi": 54,
+   "change": -0.011177628562953346,
+   "tags": [
+    "hot"
+   ]
+  },
+  {
+   "coin": "LTC",
+   "signal": "long",
+   "down": false,
+   "rsi": 55,
+   "change": 0.0007897485542505134,
+   "tags": [
+    "hot"
+   ]
+  },
+  {
+   "coin": "SOL",
+   "signal": "wait",
+   "down": true,
+   "rsi": 48,
+   "change": -0.024820835518266082,
+   "tags": [
+    "hot",
+    "trending"
+   ]
+  },
+  {
+   "coin": "XRP",
+   "signal": "wait",
+   "down": true,
+   "rsi": 49,
+   "change": -0.020285302970815322,
+   "tags": [
+    "hot",
+    "trending"
+   ]
+  }
+ ]
 }
