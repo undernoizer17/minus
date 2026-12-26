@@ -15,7 +15,7 @@
  },
  "candidates": [],
  "bear": true,
- "updated": 1798324383,
+ "updated": 1798324573,
  "sourceError": null,
  "fished": [
   {
@@ -68,13 +68,6 @@
    "traded": false
   },
   {
-   "coin": "USELESS",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "traded": false
-  },
-  {
    "coin": "BDX",
    "tags": [
     "ηττημένοι"
@@ -89,6 +82,13 @@
    "traded": false
   },
   {
+   "coin": "USELESS",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
    "coin": "VET",
    "tags": [
     "ηττημένοι"
@@ -97,13 +97,6 @@
   },
   {
    "coin": "KAG",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "traded": false
-  },
-  {
-   "coin": "RAY",
    "tags": [
     "ηττημένοι"
    ],
@@ -125,21 +118,7 @@
    "traded": false
   },
   {
-   "coin": "SPX",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "traded": false
-  },
-  {
-   "coin": "JTO",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "traded": false
-  },
-  {
-   "coin": "ICP",
+   "coin": "RAY",
    "tags": [
     "ηττημένοι"
    ],
@@ -153,6 +132,13 @@
    "traded": false
   },
   {
+   "coin": "SPX",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
    "coin": "FLUID",
    "tags": [
     "ηττημένοι"
@@ -160,35 +146,21 @@
    "traded": false
   },
   {
-   "coin": "M",
+   "coin": "ICP",
    "tags": [
-    "νικητές"
+    "ηττημένοι"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "JTO",
+   "tags": [
+    "ηττημένοι"
    ],
    "traded": false
   },
   {
    "coin": "BEAM",
-   "tags": [
-    "νικητές"
-   ],
-   "traded": false
-  },
-  {
-   "coin": "PI",
-   "tags": [
-    "νικητές"
-   ],
-   "traded": false
-  },
-  {
-   "coin": "FIGR_HELOC",
-   "tags": [
-    "νικητές"
-   ],
-   "traded": false
-  },
-  {
-   "coin": "SOSO",
    "tags": [
     "νικητές"
    ],
@@ -202,6 +174,27 @@
    "traded": false
   },
   {
+   "coin": "M",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "FIGR_HELOC",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "DCR",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
    "coin": "OKB",
    "tags": [
     "νικητές"
@@ -209,9 +202,17 @@
    "traded": false
   },
   {
-   "coin": "CAP",
+   "coin": "SOSO",
    "tags": [
     "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "VVV",
+   "tags": [
+    "νικητές",
+    "trending"
    ],
    "traded": false
   },
@@ -223,10 +224,9 @@
    "traded": false
   },
   {
-   "coin": "VVV",
+   "coin": "CAP",
    "tags": [
-    "νικητές",
-    "trending"
+    "νικητές"
    ],
    "traded": false
   },
@@ -245,13 +245,6 @@
    "traded": false
   },
   {
-   "coin": "DIEM",
-   "tags": [
-    "νικητές"
-   ],
-   "traded": false
-  },
-  {
    "coin": "RLB",
    "tags": [
     "νικητές"
@@ -260,6 +253,13 @@
   },
   {
    "coin": "CC",
+   "tags": [
+    "νικητές"
+   ],
+   "traded": false
+  },
+  {
+   "coin": "DIEM",
    "tags": [
     "νικητές"
    ],
