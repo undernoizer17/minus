@@ -2,6 +2,7 @@
 //   long:  BTC and ETH, held while the 20 day average is above the 50 day average.
 //   short: up to 5 weak coins that the bot picks itself, only while BTC is in a downtrend.
 // Trends come from closed daily candles; stops are checked against the current price.
+// Coins without a busy euro market are followed on Coinbase's dollar market, converted to euros.
 // Short candidates are fished from CoinGecko: the biggest losers and gainers of 24 hours and the trending coins.
 const fs = require('fs');
 const DAY = 86400;
@@ -43,6 +44,25 @@ function fish(markets, trending) {
   return tags;
 }
 
+// One market per coin, with its price and 24 hour turnover in euros. The euro market is used
+// when it is busy enough, otherwise the dollar market. `rate` is euros per dollar.
+function markets(stats, rate) {
+  const found = {};
+  for (const [pair, v] of Object.entries(stats)) {
+    const [coin, quote] = pair.split('-');
+    const fx = quote === 'EUR' ? 1 : quote === 'USD' ? rate : 0;
+    const price = Number(v.stats_24hour?.last) * fx;
+    if (!(price > 0) || STABLE.includes(coin)) continue;
+    const market = { pair, price, fx, euros: price * Number(v.stats_24hour.volume) };
+    const other = found[coin], busy = m => m.pair.endsWith('-EUR') && m.euros >= RULES.minVolume;
+    if (!other || busy(market) || (!busy(other) && market.euros > other.euros)) found[coin] = market;
+  }
+  return found;
+}
+
+// The same ticker can mean another token elsewhere, so a coin is only tagged when the prices agree.
+function sameCoin(price, reference) { return reference > 0 && Math.abs(price / reference - 1) < 0.1; }
+
 // What the daily closes of one coin say. `closes` is oldest first.
 function read(closes) {
   if (closes.length <= RULES.slow) return null;
@@ -63,13 +83,13 @@ function empty(now) { return { cash: RULES.cash, started: now, positions: [], tr
 function close(book, p, price, now, why) {
   const got = proceeds(p, price, now);
   book.cash += got;
-  book.trades.push({ t: now, coin: p.coin, side: p.side === 'long' ? 'Πώληση' : 'Κλείσιμο short', price, pnl: got - p.paid, why, stopped: why.startsWith('stop') });
+  book.trades.push({ t: now, coin: p.coin, pair: p.pair, side: p.side === 'long' ? 'Πώληση' : 'Κλείσιμο short', price, pnl: got - p.paid, why, stopped: why.startsWith('stop') });
 }
 
-function open(book, coin, side, paid, price, now, why) {
+function open(book, coin, side, paid, price, now, why, pair = `${coin}-EUR`) {
   book.cash -= paid;
-  book.positions.push({ coin, side, paid, entry: price, price, units: paid * (1 - RULES.fee) / price, since: now, why });
-  book.trades.push({ t: now, coin, side: side === 'long' ? 'Αγορά' : 'Άνοιγμα short', price, why });
+  book.positions.push({ coin, pair, side, paid, entry: price, price, units: paid * (1 - RULES.fee) / price, since: now, why });
+  book.trades.push({ t: now, coin, pair, side: side === 'long' ? 'Αγορά' : 'Άνοιγμα short', price, why });
 }
 
 function total(book, now) {
@@ -114,7 +134,7 @@ function step(state, prices, daily, now) {
   const candidates = Object.entries(info).filter(([coin, i]) => i && prices[coin] && listed(coin) && prices[coin].euros >= RULES.minVolume
     && i.fast < i.slow && i.last < i.fast && prices[coin].price < i.fast && i.change < 0 && i.change > -RULES.maxFall)
     .sort((a, b) => tier(a[0]) - tier(b[0]) || a[1].change - b[1].change);
-  s.candidates = candidates.slice(0, 8).map(([coin, i]) => ({ coin, change: i.change, tags: prices[coin].tags || [] }));
+  s.candidates = candidates.slice(0, 8).map(([coin, i]) => ({ coin, pair: prices[coin].pair, change: i.change, tags: prices[coin].tags || [] }));
   s.bear = bear ?? null;
   if (bear) {
     const busy = new Set([
@@ -127,7 +147,7 @@ function step(state, prices, daily, now) {
       const paid = s.short.cash / (RULES.slots - s.short.positions.length);
       if (paid < 10) break;
       if (busy.has(coin)) continue;
-      open(s.short, coin, 'short', paid, prices[coin].price, now, `${prices[coin].tags?.length ? `CoinGecko ${prices[coin].tags.join(', ')} · ` : ''}${percent(i.change)} σε 30 ημέρες, κάτω από τους μέσους 20 και 50`);
+      open(s.short, coin, 'short', paid, prices[coin].price, now, `${prices[coin].tags?.length ? `CoinGecko ${prices[coin].tags.join(', ')} · ` : ''}${percent(i.change)} σε 30 ημέρες, κάτω από τους μέσους 20 και 50`, prices[coin].pair);
     }
   }
   total(s.long, now);
@@ -151,29 +171,38 @@ async function main(file) {
   // A damaged state file must fail the run, not restart the portfolios.
   const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   const stats = await getJson('https://api.exchange.coinbase.com/products/stats');
-  const prices = {};
-  for (const [pair, v] of Object.entries(stats)) {
-    const [coin, quote] = pair.split('-'), price = Number(v.stats_24hour?.last);
-    if (quote === 'EUR' && !STABLE.includes(coin) && price > 0) prices[coin] = { price, euros: price * Number(v.stats_24hour.volume) };
-  }
+  const rate = Number(stats['USDC-EUR']?.stats_24hour?.last);
+  if (!(rate > 0)) throw new Error('no dollar rate');
+  const prices = markets(stats, rate);
   // Without CoinGecko no new shorts are opened; open ones are still watched.
   let tags = {}, source = null;
   try {
-    const markets = await getJson('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=250&page=1');
-    const trending = (await getJson('https://api.coingecko.com/api/v3/search/trending')).coins.map(c => c.item.symbol);
-    tags = fish(markets, trending);
+    const listing = await getJson('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=250&page=1');
+    const hot = (await getJson('https://api.coingecko.com/api/v3/search/trending')).coins.map(c => c.item);
+    tags = fish(listing, hot.map(c => c.symbol));
+    // CoinGecko's price of each ticker: euros in the list, dollars for trending coins outside it.
+    const reference = {};
+    for (const c of hot) reference[c.symbol.toUpperCase()] ??= Number(c.data?.price) * rate;
+    for (const c of [...listing].reverse()) reference[c.symbol.toUpperCase()] = c.current_price;
+    for (const [coin, v] of Object.entries(prices)) if (!sameCoin(v.price, reference[coin])) delete tags[coin];
   } catch (e) { source = e.message; console.error('CoinGecko:', e.message); }
   for (const [coin, v] of Object.entries(prices)) v.tags = tags[coin] || [];
+  for (const p of old?.short.positions || []) {
+    const pair = p.pair || `${p.coin}-EUR`, v = stats[pair]?.stats_24hour, fx = pair.endsWith('-USD') ? rate : 1;
+    if (Number(v?.last) > 0) prices[p.coin] = { ...prices[p.coin], pair, fx, price: v.last * fx, euros: v.last * fx * v.volume };
+  }
   const coins = new Set([...RULES.longCoins,
     ...Object.entries(prices).filter(([, v]) => v.tags.length && v.euros >= RULES.minVolume).map(([c]) => c),
     ...(old?.short.positions || []).map(p => p.coin)]);
   const daily = {}, now = Math.floor(Date.now() / 1000);
   for (const coin of coins) {
     try {
-      const rows = (await getJson(`https://api.exchange.coinbase.com/products/${coin}-EUR/candles?granularity=86400`))
+      const market = prices[coin];
+      if (!market) continue;
+      const rows = (await getJson(`https://api.exchange.coinbase.com/products/${market.pair}/candles?granularity=86400`))
         .filter(r => r[0] + DAY <= now).sort((a, b) => a[0] - b[0]);
       // A market without yesterday's candle is stale and gives no signal.
-      if (rows.length && now - rows[rows.length - 1][0] < 3 * DAY) daily[coin] = rows.map(r => r[4]);
+      if (rows.length && now - rows[rows.length - 1][0] < 3 * DAY) daily[coin] = rows.map(r => r[4] * market.fx);
     } catch (e) { console.error(coin, e.message); }
     await new Promise(done => setTimeout(done, 200));
   }
@@ -182,10 +211,10 @@ async function main(file) {
   const state = step(old, prices, daily, now);
   state.sourceError = source;
   // For the page: what was fished, and whether Coinbase has it in euros.
-  state.fished = Object.entries(tags).map(([coin, t]) => ({ coin, tags: t, traded: Boolean(daily[coin]) }));
+  state.fished = Object.entries(tags).map(([coin, t]) => ({ coin, tags: t, pair: daily[coin] ? prices[coin].pair : null }));
   fs.writeFileSync(file, JSON.stringify(state, null, 1));
   for (const k of ['long', 'short']) console.log(k, state[k].value.toFixed(2), state[k].positions.map(p => p.coin).join(', ') || 'cash');
 }
 
 if (require.main === module) main(process.argv[2]).catch(e => { console.error(e); process.exit(1); });
-module.exports = { RULES, step, fish };
+module.exports = { RULES, step, fish, markets, sameCoin };

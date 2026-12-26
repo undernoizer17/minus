@@ -89,7 +89,7 @@ body{padding-bottom:80px}
     <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Κρατάει BTC και ETH όσο ο μέσος 20 ημερών είναι πάνω από τον 50. Προμήθεια 0,6%.<br><b>Δοκιμή από 1.000 €:</b> 2016-2023: 30.191 € · 2018: 621 € · 2024 ως σήμερα: 1.524 €. Μέγιστη βουτιά 66%. Το παρελθόν δεν εγγυάται το μέλλον.</div></details>
   </div>
   <div class="pane" id="p-short"><div id="auto-short" class="mut">Φόρτωση…</div>
-    <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Ανοίγει ως 5 short μόνο όταν το Bitcoin είναι κάτω από τον μέσο 100 ημερών, πρώτα από τα trending της CoinGecko και μετά από τους νικητές και ηττημένους του 24ώρου (από τα 250 πρώτα), όσα έχουν καθοδική ημερήσια τάση και τζίρο από 100.000 €. Σε κάθε ομάδα προηγούνται τα πιο αδύναμα των 30 ημερών. Κλείνει στο +15%, όταν η τιμή περάσει τον μέσο 20 ημερών ή όταν γυρίσει το Bitcoin. Προμήθεια 0,6% και κόστος 0,03% την ημέρα.<br><b>Η επιλογή από την CoinGecko δεν έχει δοκιμαστεί στο παρελθόν.</b> Οι ίδιοι κανόνες σε νομίσματα της Coinbase, από 1.000 €: 2016-2023: 796 € · 2018: 1.533 € · 2024 ως σήμερα: 765 € · από 4/2025: 1.052 €. <b>Κερδίζει σε πτωτικές περιόδους, αλλά συνολικά έχασε.</b></div></details>
+    <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Ανοίγει ως 5 short μόνο όταν το Bitcoin είναι κάτω από τον μέσο 100 ημερών, πρώτα από τα trending της CoinGecko και μετά από τους νικητές και ηττημένους του 24ώρου (από τα 250 πρώτα), όσα έχουν καθοδική ημερήσια τάση και τζίρο από 100.000 €. Όσα δεν έχουν αρκετό τζίρο σε ευρώ τα παρακολουθεί στην αγορά δολαρίου της Coinbase, με τις τιμές σε ευρώ. Σε κάθε ομάδα προηγούνται τα πιο αδύναμα των 30 ημερών. Κλείνει στο +15%, όταν η τιμή περάσει τον μέσο 20 ημερών ή όταν γυρίσει το Bitcoin. Προμήθεια 0,6% και κόστος 0,03% την ημέρα.<br><b>Η επιλογή από την CoinGecko δεν έχει δοκιμαστεί στο παρελθόν.</b> Οι ίδιοι κανόνες σε νομίσματα της Coinbase, από 1.000 €: 2016-2023: 796 € · 2018: 1.533 € · 2024 ως σήμερα: 765 € · από 4/2025: 1.052 €. <b>Κερδίζει σε πτωτικές περιόδους, αλλά συνολικά έχασε.</b></div></details>
   </div>
 </section>
 
@@ -171,6 +171,14 @@ const day = t => new Date(t * 1000).toLocaleDateString('el-GR', {timeZone:'UTC'}
 // virtual portfolio that started long ago. Candles are kept by day, so nothing is doubled.
 const older = {};
 const FIRST_DAY = Date.UTC(2015, 0, 1) / 1000;
+// Euros per unit of the currency a market is quoted in.
+async function quoteRate(pair) {
+  if (!pair.endsWith('-USD')) return 1;
+  const price = Number((await getJson('https://api.exchange.coinbase.com/products/USDC-EUR/ticker')).price);
+  if (!(price > 0)) throw new Error('χωρίς ισοτιμία δολαρίου');
+  return price;
+}
+
 async function history(pair, rows) {
   const cache = older[pair] ||= {days: new Map(), from: rows[0].t};
   for (const r of rows) cache.days.set(r.t, r.p);
@@ -196,7 +204,8 @@ async function load(pair) {
   const today = Math.floor(Date.now() / 86400000) * 86400;
   const closed = rows.filter(c => c.t < today);
   const all = await history(pair, closed).catch(() => closed);
-  return {closed, all, last: rows[rows.length-1].p};
+  const fx = await quoteRate(pair), euros = c => ({t: c.t, p: c.p * fx});
+  return {closed: closed.map(euros), all: all.map(euros), last: rows[rows.length-1].p * fx};
 }
 
 function sma(c, i, n) {
@@ -390,7 +399,7 @@ $('buy').onsubmit = async e => {
     if (t >= Math.floor(Date.now() / 86400000) * 86400) return alert('Η σημερινή ημέρα δεν έχει κλείσει. Γράψε την τιμή που αγόρασες.');
     try {
       const rows = await getJson(`https://api.exchange.coinbase.com/products/${pair}/candles?granularity=86400&start=${date}T00:00:00Z&end=${date}T00:00:00Z`);
-      price = rows.find(r => r[0] === t)?.[4];
+      price = rows.find(r => r[0] === t)?.[4] * await quoteRate(pair);
     } catch (err) {}
     if (!price) return alert('Δεν βρέθηκε τιμή για αυτή την ημέρα. Γράψε την τιμή που αγόρασες.');
   }
@@ -503,8 +512,8 @@ const when = t => new Date(t * 1000).toLocaleString('el-GR', {day:'numeric', mon
 function bookHtml(book, updated) {
   // Result of an open position at the last check, after the buy fee.
   const result = p => p.side === 'short' ? (1 - 0.006) * (2 - p.price / p.entry) - 1 : p.units * p.price / p.paid - 1;
-  const coin = c => `<a href="#" data-pair="${esc(c)}-EUR">${esc(c)} ›</a>`;
-  const held = book.positions.map(p => `<tr><td>${coin(p.coin)}${p.side === 'short' ? ' <span class="down">short</span>' : ''}<div class="mut">${esc(p.why)}</div></td><td>${eur(Number(p.paid))}</td><td>${pct(result(p))}</td></tr>`).join('');
+  const coin = p => `<a href="#" data-pair="${esc(p.pair || p.coin + '-EUR')}">${esc(p.coin)} ›</a>`;
+  const held = book.positions.map(p => `<tr><td>${coin(p)}${p.side === 'short' ? ' <span class="down">short</span>' : ''}<div class="mut">${esc(p.why)}</div></td><td>${eur(Number(p.paid))}</td><td>${pct(result(p))}</td></tr>`).join('');
   const done = book.trades.slice(-15).reverse().map(t => `<tr><td>${when(t.t)}<div class="mut">${esc(t.why || '')}</div></td><td>${esc(t.side)} ${esc(t.coin)}</td><td>${eur(Number(t.price))}</td><td class="${t.pnl >= 0 ? 'up' : 'down'}">${t.pnl === undefined ? '' : eur(Number(t.pnl))}</td></tr>`).join('');
   return `<div class="big">${eur(Number(book.value))}</div>${pct(book.value / 1000 - 1)} από ${when(book.started)}
     <div class="mut">Ελεύθερα: ${eur(Number(book.cash))} · Τελευταίος έλεγχος ${when(updated)}</div>
@@ -520,10 +529,10 @@ async function loadAuto() {
     const s = await r.json();
     boxes.forEach(b => b.className = '');
     $('auto-long').innerHTML = bookHtml(s.long, s.updated);
-    const weak = (s.candidates || []).map(c => `<tr class="go" data-pair="${esc(c.coin)}-EUR"><td>${esc(c.coin)} › <span class="mut">${esc((c.tags || []).join(', '))}</span></td><td>${pct(Number(c.change))}</td></tr>`).join('');
+    const weak = (s.candidates || []).map(c => `<tr class="go" data-pair="${esc(c.pair || c.coin + '-EUR')}"><td>${esc(c.coin)} › <span class="mut">${esc((c.tags || []).join(', '))}</span></td><td>${pct(Number(c.change))}</td></tr>`).join('');
     const fished = ['trending', 'νικητές', 'ηττημένοι'].map(tag => {
       const coins = (s.fished || []).filter(c => c.tags.includes(tag));
-      return coins.length ? `<div class="mut"><b>${tag}:</b> ${coins.map(c => c.traded ? `<a href="#" data-pair="${esc(c.coin)}-EUR">${esc(c.coin)} ›</a>` : esc(c.coin)).join(' · ')}</div>` : '';
+      return coins.length ? `<div class="mut"><b>${tag}:</b> ${coins.map(c => c.pair ? `<a href="#" data-pair="${esc(c.pair)}">${esc(c.coin)} ›</a>` : esc(c.coin)).join(' · ')}</div>` : '';
     }).join('');
     const mood = s.bear === true ? 'Το Bitcoin είναι σε πτωτική αγορά, άρα ανοίγει short.' : s.bear === false ? 'Το Bitcoin είναι σε ανοδική αγορά, άρα δεν ανοίγει short.' : '';
     $('auto-short').innerHTML = bookHtml(s.short, s.updated) + `<div class="mut">${mood}</div>`
@@ -652,8 +661,9 @@ async function loadHours() {
   if (hours?.pair !== pair || hours.size !== size) { hours = null; hourSel = null; $('hourChart').innerHTML = ''; $('hourTip').textContent = 'Φόρτωση…'; }
   try {
     const rows = await getJson(`https://api.exchange.coinbase.com/products/${pair}/candles?granularity=${chosen}`);
+    const fx = await quoteRate(pair);
     if (pair !== $('hcoin').value || chosen !== size) return;
-    hours = {pair, size: chosen, list: TA.candles(rows, Date.now() / 1000, chosen)};
+    hours = {pair, size: chosen, list: TA.candles(rows.map(r => [r[0], r[1] * fx, r[2] * fx, r[3] * fx, r[4] * fx, r[5]]), Date.now() / 1000, chosen)};
     drawHours();
   } catch (e) {
     if (!hours) $('hourTip').textContent = 'Δεν φορτώθηκαν τα κεριά (' + e.message + ').';
