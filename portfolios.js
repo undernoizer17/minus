@@ -109,9 +109,11 @@ function step(state, prices, daily, now) {
   });
   // Live runs tag every coin; only those on one of CoinGecko's lists can be shorted.
   const listed = coin => !prices[coin].tags || prices[coin].tags.length;
+  // Trending coins first, then the losers and winners; within each, the weakest of 30 days first.
+  const tier = coin => prices[coin].tags?.includes('trending') ? 0 : 1;
   const candidates = Object.entries(info).filter(([coin, i]) => i && prices[coin] && listed(coin) && prices[coin].euros >= RULES.minVolume
     && i.fast < i.slow && i.last < i.fast && prices[coin].price < i.fast && i.change < 0 && i.change > -RULES.maxFall)
-    .sort((a, b) => a[1].change - b[1].change);
+    .sort((a, b) => tier(a[0]) - tier(b[0]) || a[1].change - b[1].change);
   s.candidates = candidates.slice(0, 8).map(([coin, i]) => ({ coin, change: i.change, tags: prices[coin].tags || [] }));
   s.bear = bear ?? null;
   if (bear) {
