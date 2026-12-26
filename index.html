@@ -83,7 +83,7 @@ body{padding-bottom:80px}
     <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Κρατάει BTC και ETH όσο ο μέσος 20 ημερών είναι πάνω από τον 50. Προμήθεια 0,6%.<br><b>Δοκιμή από 1.000 €:</b> 2016-2023: 30.191 € · 2018: 621 € · 2024 ως σήμερα: 1.524 €. Μέγιστη βουτιά 66%. Το παρελθόν δεν εγγυάται το μέλλον.</div></details>
   </div>
   <div class="pane" id="p-short"><div id="auto-short" class="mut">Φόρτωση…</div>
-    <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Ανοίγει ως 5 short μόνο όταν το Bitcoin είναι κάτω από τον μέσο 100 ημερών, στα πιο αδύναμα νομίσματα των 30 ημερών με τζίρο από 100.000 €. Κλείνει στο +15%, όταν η τιμή περάσει τον μέσο 20 ημερών ή όταν γυρίσει το Bitcoin. Προμήθεια 0,6% και κόστος 0,03% την ημέρα.<br><b>Δοκιμή από 1.000 €:</b> 2016-2023: 796 € · 2018: 1.533 € · 2024 ως σήμερα: 765 € · από 4/2025: 1.052 €. <b>Κερδίζει σε πτωτικές περιόδους, αλλά συνολικά έχασε.</b></div></details>
+    <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Ανοίγει ως 5 short μόνο όταν το Bitcoin είναι κάτω από τον μέσο 100 ημερών, σε νομίσματα από τους ηττημένους, τους νικητές (24 ωρών, από τα 250 πρώτα) και τα trending της CoinGecko, όσα έχουν καθοδική ημερήσια τάση και τζίρο από 100.000 €, με σειρά τα πιο αδύναμα των 30 ημερών. Κλείνει στο +15%, όταν η τιμή περάσει τον μέσο 20 ημερών ή όταν γυρίσει το Bitcoin. Προμήθεια 0,6% και κόστος 0,03% την ημέρα.<br><b>Η επιλογή από την CoinGecko δεν έχει δοκιμαστεί στο παρελθόν.</b> Οι ίδιοι κανόνες σε νομίσματα της Coinbase, από 1.000 €: 2016-2023: 796 € · 2018: 1.533 € · 2024 ως σήμερα: 765 € · από 4/2025: 1.052 €. <b>Κερδίζει σε πτωτικές περιόδους, αλλά συνολικά έχασε.</b></div></details>
   </div>
 </section>
 
@@ -513,10 +513,16 @@ async function loadAuto() {
     const s = await r.json();
     boxes.forEach(b => b.className = '');
     $('auto-long').innerHTML = bookHtml(s.long, s.updated);
-    const weak = (s.candidates || []).map(c => `<tr class="go" data-pair="${esc(c.coin)}-EUR"><td>${esc(c.coin)} ›</td><td>${pct(Number(c.change))}</td></tr>`).join('');
+    const weak = (s.candidates || []).map(c => `<tr class="go" data-pair="${esc(c.coin)}-EUR"><td>${esc(c.coin)} › <span class="mut">${esc((c.tags || []).join(', '))}</span></td><td>${pct(Number(c.change))}</td></tr>`).join('');
+    const fished = ['ηττημένοι', 'νικητές', 'trending'].map(tag => {
+      const coins = (s.fished || []).filter(c => c.tags.includes(tag));
+      return coins.length ? `<div class="mut"><b>${tag}:</b> ${coins.map(c => c.traded ? `<a href="#" data-pair="${esc(c.coin)}-EUR">${esc(c.coin)} ›</a>` : esc(c.coin)).join(' · ')}</div>` : '';
+    }).join('');
     const mood = s.bear === true ? 'Το Bitcoin είναι σε πτωτική αγορά, άρα ανοίγει short.' : s.bear === false ? 'Το Bitcoin είναι σε ανοδική αγορά, άρα δεν ανοίγει short.' : '';
     $('auto-short').innerHTML = bookHtml(s.short, s.updated) + `<div class="mut">${mood}</div>`
-      + (weak ? `<details><summary>Τα πιο αδύναμα τώρα</summary><table><tr><th>Νόμισμα</th><th>30 ημέρες</th></tr>${weak}</table></details>` : '');
+      + (weak ? `<details><summary>Υποψήφια για short τώρα</summary><table><tr><th>Νόμισμα</th><th>30 ημέρες</th></tr>${weak}</table></details>` : '')
+      + (fished ? `<details><summary>Τι ψάρεψε από την CoinGecko</summary>${fished}</details>` : '')
+      + (s.sourceError ? '<div class="down">Η CoinGecko δεν απάντησε στον τελευταίο έλεγχο, άρα δεν ανοίγει νέα short.</div>' : '');
   } catch (e) {
     for (const b of boxes) if (!b.querySelector('.big')) b.textContent = 'Δεν φορτώθηκε το bot (' + e.message + ').';
   }

@@ -2,6 +2,7 @@
 //   long:  BTC and ETH, held while the 20 day average is above the 50 day average.
 //   short: up to 5 weak coins that the bot picks itself, only while BTC is in a downtrend.
 // Trends come from closed daily candles; stops are checked against the current price.
+// Short candidates are fished from CoinGecko: the biggest losers and gainers of 24 hours and the trending coins.
 const fs = require('fs');
 const DAY = 86400;
 
@@ -16,11 +17,31 @@ const RULES = {
   stop: 0.15,            // close a short 15% above the entry
   cooldownDays: 7,
   minVolume: 100000,     // euros traded in 24 hours
+  movers: 20,            // how many losers and gainers to take from the CoinGecko top 250
 };
 const STABLE = ['USDT', 'USDC', 'DAI', 'PYUSD', 'USDS', 'RLUSD', 'USDG', 'USD1', 'USDE', 'EURC'];
 
 const average = (a, n) => a.slice(-n).reduce((s, v) => s + v, 0) / n;
 const percent = v => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(0)}%`;
+
+// Where a coin can be fished from. `markets` is CoinGecko's list by market value, `trending` its most searched.
+function fish(markets, trending) {
+  const seen = new Set(), list = [];
+  for (const c of markets) {
+    const coin = String(c.symbol).toUpperCase(), change = c.price_change_percentage_24h;
+    // The first coin with a symbol is the largest one.
+    if (seen.has(coin) || STABLE.includes(coin) || typeof change !== 'number') continue;
+    seen.add(coin);
+    list.push({ coin, change });
+  }
+  list.sort((a, b) => a.change - b.change);
+  const tags = {};
+  const add = (coins, tag) => coins.forEach(c => (tags[c] ||= []).push(tag));
+  add(list.filter(c => c.change < 0).slice(0, RULES.movers).map(c => c.coin), 'ηττημένοι');
+  add(list.filter(c => c.change > 0).slice(-RULES.movers).map(c => c.coin), 'νικητές');
+  add([...new Set(trending.map(c => c.toUpperCase()))].filter(c => !STABLE.includes(c)), 'trending');
+  return tags;
+}
 
 // What the daily closes of one coin say. `closes` is oldest first.
 function read(closes) {
@@ -86,10 +107,12 @@ function step(state, prices, daily, now) {
     close(s.short, p, p.price, now, why);
     return false;
   });
-  const candidates = Object.entries(info).filter(([coin, i]) => i && prices[coin] && prices[coin].euros >= RULES.minVolume
+  // Live runs tag every coin; only those on one of CoinGecko's lists can be shorted.
+  const listed = coin => !prices[coin].tags || prices[coin].tags.length;
+  const candidates = Object.entries(info).filter(([coin, i]) => i && prices[coin] && listed(coin) && prices[coin].euros >= RULES.minVolume
     && i.fast < i.slow && i.last < i.fast && prices[coin].price < i.fast && i.change < 0 && i.change > -RULES.maxFall)
     .sort((a, b) => a[1].change - b[1].change);
-  s.candidates = candidates.slice(0, 8).map(([coin, i]) => ({ coin, change: i.change }));
+  s.candidates = candidates.slice(0, 8).map(([coin, i]) => ({ coin, change: i.change, tags: prices[coin].tags || [] }));
   s.bear = bear ?? null;
   if (bear) {
     const busy = new Set([
@@ -102,7 +125,7 @@ function step(state, prices, daily, now) {
       const paid = s.short.cash / (RULES.slots - s.short.positions.length);
       if (paid < 10) break;
       if (busy.has(coin)) continue;
-      open(s.short, coin, 'short', paid, prices[coin].price, now, `από τα πιο αδύναμα: ${percent(i.change)} σε 30 ημέρες, κάτω από τους μέσους 20 και 50`);
+      open(s.short, coin, 'short', paid, prices[coin].price, now, `${prices[coin].tags?.length ? `CoinGecko ${prices[coin].tags.join(', ')} · ` : ''}${percent(i.change)} σε 30 ημέρες, κάτω από τους μέσους 20 και 50`);
     }
   }
   total(s.long, now);
@@ -111,10 +134,15 @@ function step(state, prices, daily, now) {
   return s;
 }
 
-async function getJson(url) {
+async function getJson(url, tries = 1) {
   const r = await fetch(url, { headers: { 'User-Agent': 'paper-trading-bot' } });
-  if (!r.ok) throw new Error(`Coinbase: HTTP ${r.status}`);
-  return r.json();
+  if (r.ok) return r.json();
+  // CoinGecko's free service often asks to slow down; wait and try again.
+  if (r.status === 429 && tries < 3) {
+    await new Promise(done => setTimeout(done, 30000));
+    return getJson(url, tries + 1);
+  }
+  throw new Error(`${new URL(url).host}: HTTP ${r.status}`);
 }
 
 async function main(file) {
@@ -126,8 +154,16 @@ async function main(file) {
     const [coin, quote] = pair.split('-'), price = Number(v.stats_24hour?.last);
     if (quote === 'EUR' && !STABLE.includes(coin) && price > 0) prices[coin] = { price, euros: price * Number(v.stats_24hour.volume) };
   }
+  // Without CoinGecko no new shorts are opened; open ones are still watched.
+  let tags = {}, source = null;
+  try {
+    const markets = await getJson('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=250&page=1');
+    const trending = (await getJson('https://api.coingecko.com/api/v3/search/trending')).coins.map(c => c.item.symbol);
+    tags = fish(markets, trending);
+  } catch (e) { source = e.message; console.error('CoinGecko:', e.message); }
+  for (const [coin, v] of Object.entries(prices)) v.tags = tags[coin] || [];
   const coins = new Set([...RULES.longCoins,
-    ...Object.entries(prices).sort((a, b) => b[1].euros - a[1].euros).filter(([, v]) => v.euros >= RULES.minVolume).slice(0, 40).map(([c]) => c),
+    ...Object.entries(prices).filter(([, v]) => v.tags.length && v.euros >= RULES.minVolume).map(([c]) => c),
     ...(old?.short.positions || []).map(p => p.coin)]);
   const daily = {}, now = Math.floor(Date.now() / 1000);
   for (const coin of coins) {
@@ -142,9 +178,12 @@ async function main(file) {
   // Without BTC and ETH the decisions would be wrong, so fail instead.
   for (const coin of RULES.longCoins) if (!daily[coin] || !prices[coin]) throw new Error(`no data for ${coin}`);
   const state = step(old, prices, daily, now);
+  state.sourceError = source;
+  // For the page: what was fished, and whether Coinbase has it in euros.
+  state.fished = Object.entries(tags).map(([coin, t]) => ({ coin, tags: t, traded: Boolean(daily[coin]) }));
   fs.writeFileSync(file, JSON.stringify(state, null, 1));
   for (const k of ['long', 'short']) console.log(k, state[k].value.toFixed(2), state[k].positions.map(p => p.coin).join(', ') || 'cash');
 }
 
 if (require.main === module) main(process.argv[2]).catch(e => { console.error(e); process.exit(1); });
-module.exports = { RULES, step };
+module.exports = { RULES, step, fish };
