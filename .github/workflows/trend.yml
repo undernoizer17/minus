@@ -3,8 +3,14 @@ on:
   schedule:
     - cron: '7 * * * *'
   workflow_dispatch:
+    inputs:
+      test:
+        description: Στείλε δοκιμαστική ειδοποίηση πράξεων
+        type: boolean
+        default: false
 permissions:
   contents: write
+  issues: write
 concurrency: trend-bot
 jobs:
   trade:
@@ -35,3 +41,9 @@ jobs:
           git add portfolios.json
           git commit -qm 'Update portfolio'
           git push origin HEAD:bot-data
+      # After saving, so that a trade is never announced twice.
+      - name: Tell the owner what was bought or sold
+        run: node report.js data/portfolios.json
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TEST: ${{ inputs.test }}
