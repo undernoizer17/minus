@@ -5,6 +5,7 @@
 // Coins without a busy euro market are followed on Coinbase's dollar market, converted to euros.
 // Short candidates are fished from CoinGecko: the biggest losers and gainers of 24 hours and the trending coins.
 const fs = require('fs');
+const { help } = require('./helpers.js');
 const DAY = 86400;
 
 const RULES = {
@@ -212,6 +213,7 @@ async function main(file) {
   state.sourceError = source;
   // For the page: what was fished, and whether Coinbase has it in euros.
   state.fished = Object.entries(tags).map(([coin, t]) => ({ coin, tags: t, pair: daily[coin] ? prices[coin].pair : null }));
+  state.helpers = help(state, prices, stats, daily, now);
   fs.writeFileSync(file, JSON.stringify(state, null, 1));
   for (const k of ['long', 'short']) console.log(k, state[k].value.toFixed(2), state[k].positions.map(p => p.coin).join(', ') || 'cash');
 }

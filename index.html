@@ -84,10 +84,12 @@ body{padding-bottom:80px}
 </section>
 
 <section class="box" data-box="bot"><h2>Πορτοφόλια του bot (εικονικά)</h2>
-  <div class="tabs"><button class="on" data-t="p-long">Long BTC+ETH</button><button data-t="p-short">Short</button></div>
+  <div class="tabs"><button class="on" data-t="p-long">Long BTC+ETH</button><button data-t="p-short">Short</button><button data-t="p-help">Βοηθοί</button></div>
   <div class="pane on" id="p-long"><div id="auto-long" class="mut">Φόρτωση…</div>
     <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Κρατάει BTC και ETH όσο ο μέσος 20 ημερών είναι πάνω από τον 50. Προμήθεια 0,6%.<br><b>Δοκιμή από 1.000 €:</b> 2016-2023: 30.191 € · 2018: 621 € · 2024 ως σήμερα: 1.524 €. Μέγιστη βουτιά 66%. Το παρελθόν δεν εγγυάται το μέλλον.</div></details>
   </div>
+  <div class="pane" id="p-help" hidden><div id="helpers" class="mut">Φόρτωση…</div>
+    <details class="info"><summary>ⓘ Τι κάνει ο καθένας</summary><div class="mut">Οι βοηθοί τρέχουν μαζί με τον ωριαίο έλεγχο. <b>Παρατηρούν μόνο</b>, δεν αγοράζουν και δεν πουλάνε. Δοκιμάσαμε στο παρελθόν βέτο και πρόωρες εξόδους και δεν βοήθησαν σταθερά. <b>Δεν έχουν μπει</b> οι WHALE (πορτοφόλια μεγάλων) και SHILL (αναρτήσεις στο X): θέλουν άλλες πηγές δεδομένων, κάποιες επί πληρωμή.</div></details></div>
   <div class="pane" id="p-short"><div id="auto-short" class="mut">Φόρτωση…</div>
     <details class="info"><summary>ⓘ Κανόνες και δοκιμή</summary><div class="mut">Ανοίγει ως 5 short μόνο όταν το Bitcoin είναι κάτω από τον μέσο 100 ημερών, πρώτα από τα trending της CoinGecko και μετά από τους νικητές και ηττημένους του 24ώρου (από τα 250 πρώτα), όσα έχουν καθοδική ημερήσια τάση και τζίρο από 100.000 €. Όσα δεν έχουν αρκετό τζίρο σε ευρώ τα παρακολουθεί στην αγορά δολαρίου της Coinbase, με τις τιμές σε ευρώ. Σε κάθε ομάδα προηγούνται τα πιο αδύναμα των 30 ημερών. Κλείνει στο +15%, όταν η τιμή περάσει τον μέσο 20 ημερών ή όταν γυρίσει το Bitcoin. Προμήθεια 0,6% και κόστος 0,03% την ημέρα.<br><b>Η επιλογή από την CoinGecko δεν έχει δοκιμαστεί στο παρελθόν.</b> Οι ίδιοι κανόνες σε νομίσματα της Coinbase, από 1.000 €: 2016-2023: 796 € · 2018: 1.533 € · 2024 ως σήμερα: 765 € · από 4/2025: 1.052 €. <b>Κερδίζει σε πτωτικές περιόδους, αλλά συνολικά έχασε.</b></div></details>
   </div>
@@ -520,6 +522,18 @@ function bookHtml(book, updated) {
     ${held ? `<table><tr><th>Θέση και γιατί</th><th>Έβαλε</th><th>Αποτέλεσμα</th></tr>${held}</table>` : '<div class="mut">Δεν έχει ανοιχτή θέση· περιμένει.</div>'}
     ${done ? `<details><summary>Τελευταίες πράξεις</summary><table><tr><th>Πότε και γιατί</th><th>Πράξη</th><th>Τιμή</th><th>Κέρδος/ζημία</th></tr>${done}</table></details>` : ''}`;
 }
+function helpersHtml(s) {
+  const h = s.helpers;
+  if (!h) return '<div class="mut">Δεν έχουν τρέξει ακόμη.</div>';
+  const link = c => `<a href="#" data-pair="${esc(c.pair)}">${esc(c.coin)} ›</a>`;
+  const j = h.journal, part = (name, what, body) => `<div style="margin-bottom:8px"><b>${name}</b> <span class="mut">${what}</span><div>${body}</div></div>`;
+  return part('CHIEF', 'συντονισμός', `Τελευταίος έλεγχος ${when(s.updated)}${s.sourceError ? ' · <span class="down">η CoinGecko δεν απάντησε</span>' : ''}`)
+    + part('RUG', 'απότομες κινήσεις κόντρα στις θέσεις', h.alerts.length ? h.alerts.map(a => `<div class="down">${esc(a)}</div>`).join('') : 'Καμία νέα προειδοποίηση.')
+    + part('RISK', 'επικίνδυνα σημάδια στις θέσεις', h.risk.length ? h.risk.map(r => `<div>${esc(r.coin)}: ${esc(r.flags.join(', '))}</div>`).join('') : 'Τίποτα ανησυχητικό.')
+    + part('SIGNAL', 'ασυνήθιστος όγκος σήμερα', h.volume.length ? h.volume.map(v => `<div>${link(v)} ×${Number(v.times).toFixed(1)} από το συνηθισμένο${v.change === null ? '' : ' · ' + pct(Number(v.change))}</div>`).join('') : 'Κανένα.')
+    + part('SCOUT', 'νέα νομίσματα στην Coinbase', h.fresh.length ? h.fresh.map(link).join(' · ') : 'Κανένα τις τελευταίες 7 ημέρες.')
+    + part('JOURNAL', 'κλεισμένες θέσεις', `${j.wins} με κέρδος · ${j.losses} με ζημία · σύνολο ${eur(Number(j.result))}`);
+}
 async function loadAuto() {
   const boxes = [$('auto-long'), $('auto-short')];
   try {
@@ -539,7 +553,10 @@ async function loadAuto() {
       + (weak ? `<details><summary>Υποψήφια για short τώρα</summary><table><tr><th>Νόμισμα</th><th>30 ημέρες</th></tr>${weak}</table></details>` : '')
       + (fished ? `<details><summary>Τι ψάρεψε από την CoinGecko</summary>${fished}</details>` : '')
       + (s.sourceError ? '<div class="down">Η CoinGecko δεν απάντησε στον τελευταίο έλεγχο, άρα δεν ανοίγει νέα short.</div>' : '');
+    $('helpers').className = '';
+    $('helpers').innerHTML = helpersHtml(s);
   } catch (e) {
+    $('helpers').textContent = 'Δεν φορτώθηκαν οι βοηθοί (' + e.message + ').';
     for (const b of boxes) if (!b.querySelector('.big')) b.textContent = 'Δεν φορτώθηκε το bot (' + e.message + ').';
   }
 }
@@ -706,7 +723,7 @@ function filterTop() {
   $('none').hidden = !rows.length || shown > 0;
 }
 $('search').oninput = filterTop;
-$('trend').onclick = $('p-long').onclick = $('p-short').onclick = $('top').onclick = e => {
+$('trend').onclick = $('helpers').onclick = $('p-long').onclick = $('p-short').onclick = $('top').onclick = e => {
   const row = e.target.closest('[data-pair]');
   if (!row) return;
   e.preventDefault();

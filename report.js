@@ -15,14 +15,14 @@ function lines(state) {
 
 async function main(file) {
   const state = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const list = lines(state);
+  const list = [...lines(state), ...(state.helpers?.alerts || []).map(a => `- ⚠️ **Προειδοποίηση:** ${a}`)];
   if (process.env.TEST === 'true') list.push('- Δοκιμαστική ειδοποίηση πράξεων: όλα δουλεύουν.');
-  if (!list.length) return console.log('no new trades');
+  if (!list.length) return console.log('nothing new');
   const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, 'User-Agent': 'paper-trading-bot' },
     body: JSON.stringify({
-      title: `Πράξεις bot ${new Date(state.updated * 1000).toLocaleString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}`,
+      title: `${lines(state).length ? 'Πράξεις' : 'Προειδοποίηση'} bot ${new Date(state.updated * 1000).toLocaleString('el-GR', { timeZone: 'Europe/Athens', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}`,
       body: `@${process.env.GITHUB_REPOSITORY_OWNER}\n\n${list.join('\n')}\n\nΑξία πορτοφολιών: long ${money(state.long.value)}, short ${money(state.short.value)}. Μόνο εικονικά χρήματα.`,
     }),
   });
