@@ -16,7 +16,7 @@
     "side": "short",
     "paid": 200,
     "entry": 0.14267946,
-    "price": 0.129205552,
+    "price": 0.127790784,
     "units": 1393.3329997183898,
     "since": 1798325128,
     "why": "CoinGecko ηττημένοι · -44% σε 30 ημέρες, κάτω από τους μέσους 20 και 50"
@@ -27,7 +27,7 @@
     "side": "short",
     "paid": 200,
     "entry": 1.3275507,
-    "price": 1.30526886,
+    "price": 1.28075904,
     "units": 149.74945966282118,
     "since": 1798325128,
     "why": "CoinGecko ηττημένοι · -27% σε 30 ημέρες, κάτω από τους μέσους 20 και 50"
@@ -38,7 +38,7 @@
     "side": "short",
     "paid": 200,
     "entry": 0.0132596205,
-    "price": 0.012267492999999999,
+    "price": 0.0120814848,
     "units": 14992.887616957063,
     "since": 1798325128,
     "why": "CoinGecko νικητές · -15% σε 30 ημέρες, κάτω από τους μέσους 20 και 50"
@@ -49,7 +49,7 @@
     "side": "short",
     "paid": 191.9388111879092,
     "entry": 0.7213,
-    "price": 0.6991,
+    "price": 0.6905,
     "units": 264.5046143363119,
     "since": 1798509041,
     "why": "CoinGecko trending · -16% σε 30 ημέρες, κάτω από τους μέσους 20 και 50"
@@ -60,7 +60,7 @@
     "side": "short",
     "paid": 164.97842879783585,
     "entry": 0.068830464,
-    "price": 0.06753062400000001,
+    "price": 0.066214368,
     "units": 2382.49967667004,
     "since": 1798670636,
     "why": "CoinGecko trending · -42% σε 30 ημέρες, κάτω από τους μέσους 20 και 50"
@@ -144,9 +144,17 @@
     "why": "CoinGecko trending · -42% σε 30 ημέρες, κάτω από τους μέσους 20 και 50"
    }
   ],
-  "value": 995.7289307433558
+  "value": 1009.5584591296617
  },
  "candidates": [
+  {
+   "coin": "FLR",
+   "pair": "FLR-USD",
+   "change": -0.25934291581108837,
+   "tags": [
+    "trending"
+   ]
+  },
   {
    "coin": "TAO",
    "pair": "TAO-USD",
@@ -157,9 +165,9 @@
    ]
   },
   {
-   "coin": "SYRUP",
-   "pair": "SYRUP-USD",
-   "change": -0.12765100671140928,
+   "coin": "HBAR",
+   "pair": "HBAR-USD",
+   "change": -0.15780211184982407,
    "tags": [
     "trending"
    ]
@@ -167,7 +175,7 @@
   {
    "coin": "TRUMP",
    "pair": "TRUMP-USD",
-   "change": -0.10985676134984235,
+   "change": -0.10985676134984224,
    "tags": [
     "trending"
    ]
@@ -179,28 +187,19 @@
    "tags": [
     "ηττημένοι"
    ]
-  },
-  {
-   "coin": "DOGE",
-   "pair": "DOGE-USD",
-   "change": -0.2147239263803682,
-   "tags": [
-    "ηττημένοι"
-   ]
-  },
-  {
-   "coin": "ARB",
-   "pair": "ARB-USD",
-   "change": -0.1866781263429308,
-   "tags": [
-    "ηττημένοι"
-   ]
   }
  ],
  "bear": true,
- "updated": 1798843199,
+ "updated": 1798846680,
  "sourceError": null,
  "fished": [
+  {
+   "coin": "SN51",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "pair": null
+  },
   {
    "coin": "BTW",
    "tags": [
@@ -209,7 +208,7 @@
    "pair": null
   },
   {
-   "coin": "SN51",
+   "coin": "CC",
    "tags": [
     "ηττημένοι"
    ],
@@ -223,12 +222,11 @@
    "pair": "S-USD"
   },
   {
-   "coin": "TAO",
+   "coin": "TWT",
    "tags": [
-    "ηττημένοι",
-    "trending"
+    "ηττημένοι"
    ],
-   "pair": "TAO-USD"
+   "pair": null
   },
   {
    "coin": "KMNO",
@@ -238,14 +236,15 @@
    "pair": "KMNO-USD"
   },
   {
-   "coin": "TWT",
+   "coin": "TAO",
    "tags": [
-    "ηττημένοι"
+    "ηττημένοι",
+    "trending"
    ],
-   "pair": null
+   "pair": "TAO-USD"
   },
   {
-   "coin": "CARDS",
+   "coin": "TEL",
    "tags": [
     "ηττημένοι"
    ],
@@ -259,18 +258,18 @@
    "pair": "ZAMA-USD"
   },
   {
-   "coin": "CAP",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "pair": "CAP-USD"
-  },
-  {
    "coin": "PEPE",
    "tags": [
     "ηττημένοι"
    ],
    "pair": "PEPE-USD"
+  },
+  {
+   "coin": "CAP",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "pair": "CAP-USD"
   },
   {
    "coin": "SENT",
@@ -280,14 +279,35 @@
    "pair": "SENT-USD"
   },
   {
-   "coin": "XPL",
+   "coin": "FLUID",
    "tags": [
     "ηττημένοι"
    ],
-   "pair": "XPL-USD"
+   "pair": "FLUID-USD"
   },
   {
-   "coin": "TEL",
+   "coin": "CARDS",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "pair": null
+  },
+  {
+   "coin": "FIL",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "pair": "FIL-USD"
+  },
+  {
+   "coin": "KITE",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "pair": null
+  },
+  {
+   "coin": "STABLE",
    "tags": [
     "ηττημένοι"
    ],
@@ -301,6 +321,13 @@
    "pair": "ATOM-USD"
   },
   {
+   "coin": "XPL",
+   "tags": [
+    "ηττημένοι"
+   ],
+   "pair": "XPL-USD"
+  },
+  {
    "coin": "ETHFI",
    "tags": [
     "ηττημένοι"
@@ -308,86 +335,14 @@
    "pair": null
   },
   {
-   "coin": "DOGE",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "pair": "DOGE-USD"
-  },
-  {
-   "coin": "币安人生",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "pair": null
-  },
-  {
-   "coin": "BAT",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "pair": null
-  },
-  {
-   "coin": "ARB",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "pair": "ARB-USD"
-  },
-  {
-   "coin": "ALGO",
-   "tags": [
-    "ηττημένοι"
-   ],
-   "pair": "ALGO-EUR"
-  },
-  {
-   "coin": "PI",
-   "tags": [
-    "νικητές",
-    "trending"
-   ],
-   "pair": null
-  },
-  {
-   "coin": "NIGHT",
+   "coin": "PEARL",
    "tags": [
     "νικητές"
    ],
-   "pair": null
+   "pair": "PEARL-USD"
   },
   {
-   "coin": "KAG",
-   "tags": [
-    "νικητές"
-   ],
-   "pair": null
-  },
-  {
-   "coin": "NEAR",
-   "tags": [
-    "νικητές",
-    "trending"
-   ],
-   "pair": "NEAR-USD"
-  },
-  {
-   "coin": "BTSE",
-   "tags": [
-    "νικητές"
-   ],
-   "pair": null
-  },
-  {
-   "coin": "PIEVERSE",
-   "tags": [
-    "νικητές"
-   ],
-   "pair": null
-  },
-  {
-   "coin": "PREDICT",
+   "coin": "GEOD",
    "tags": [
     "νικητές"
    ],
@@ -401,14 +356,42 @@
    "pair": "MON-USD"
   },
   {
-   "coin": "RAIN",
+   "coin": "NFT",
    "tags": [
     "νικητές"
    ],
    "pair": null
   },
   {
+   "coin": "M",
+   "tags": [
+    "νικητές"
+   ],
+   "pair": null
+  },
+  {
+   "coin": "AXYC",
+   "tags": [
+    "νικητές"
+   ],
+   "pair": null
+  },
+  {
+   "coin": "NEAR",
+   "tags": [
+    "νικητές"
+   ],
+   "pair": "NEAR-USD"
+  },
+  {
    "coin": "HASH",
+   "tags": [
+    "νικητές"
+   ],
+   "pair": null
+  },
+  {
+   "coin": "KAG",
    "tags": [
     "νικητές"
    ],
@@ -422,22 +405,28 @@
    "pair": null
   },
   {
-   "coin": "QNT",
-   "tags": [
-    "νικητές",
-    "trending"
-   ],
-   "pair": "QNT-USD"
-  },
-  {
-   "coin": "DIEM",
+   "coin": "DGAI",
    "tags": [
     "νικητές"
    ],
    "pair": null
   },
   {
-   "coin": "M",
+   "coin": "RAIN",
+   "tags": [
+    "νικητές"
+   ],
+   "pair": null
+  },
+  {
+   "coin": "PIEVERSE",
+   "tags": [
+    "νικητές"
+   ],
+   "pair": null
+  },
+  {
+   "coin": "DIEM",
    "tags": [
     "νικητές"
    ],
@@ -452,7 +441,15 @@
    "pair": "VVV-USD"
   },
   {
-   "coin": "GOMINING",
+   "coin": "QNT",
+   "tags": [
+    "νικητές",
+    "trending"
+   ],
+   "pair": "QNT-USD"
+  },
+  {
+   "coin": "UB",
    "tags": [
     "νικητές"
    ],
@@ -460,13 +457,6 @@
   },
   {
    "coin": "QRL",
-   "tags": [
-    "νικητές"
-   ],
-   "pair": null
-  },
-  {
-   "coin": "UB",
    "tags": [
     "νικητές"
    ],
@@ -495,11 +485,11 @@
    "pair": "TRUMP-USD"
   },
   {
-   "coin": "SOL",
+   "coin": "BTC",
    "tags": [
     "trending"
    ],
-   "pair": "SOL-EUR"
+   "pair": "BTC-EUR"
   },
   {
    "coin": "STRK",
@@ -509,11 +499,11 @@
    "pair": "STRK-USD"
   },
   {
-   "coin": "BTC",
+   "coin": "PUMP",
    "tags": [
     "trending"
    ],
-   "pair": "BTC-EUR"
+   "pair": "PUMP-USD"
   },
   {
    "coin": "HYPE",
@@ -523,13 +513,6 @@
    "pair": "HYPE-USD"
   },
   {
-   "coin": "KAS",
-   "tags": [
-    "trending"
-   ],
-   "pair": null
-  },
-  {
    "coin": "ZEC",
    "tags": [
     "trending"
@@ -537,18 +520,39 @@
    "pair": "ZEC-USD"
   },
   {
-   "coin": "ETH",
+   "coin": "FLR",
    "tags": [
     "trending"
    ],
-   "pair": "ETH-EUR"
+   "pair": "FLR-USD"
   },
   {
-   "coin": "SYRUP",
+   "coin": "SOL",
    "tags": [
     "trending"
    ],
-   "pair": "SYRUP-USD"
+   "pair": "SOL-EUR"
+  },
+  {
+   "coin": "WKC",
+   "tags": [
+    "trending"
+   ],
+   "pair": null
+  },
+  {
+   "coin": "HBAR",
+   "tags": [
+    "trending"
+   ],
+   "pair": "HBAR-USD"
+  },
+  {
+   "coin": "PEAQ",
+   "tags": [
+    "trending"
+   ],
+   "pair": null
   }
  ],
  "helpers": {
@@ -571,38 +575,38 @@
    {
     "coin": "C98",
     "pair": "C98-USD",
-    "times": 16.276566204975325,
-    "change": 0.014498187726534217
+    "times": 15.202914015914722,
+    "change": -0.11644139153556388
    },
    {
     "coin": "BICO",
     "pair": "BICO-USD",
-    "times": 14.755919422062869,
-    "change": 0.33294186729301223
+    "times": 14.870733205305715,
+    "change": 0.3139111434814277
    },
    {
     "coin": "SPELL",
     "pair": "SPELL-USD",
-    "times": 10.914879053321112,
-    "change": 0.037422037422037535
+    "times": 10.992159463955717,
+    "change": 0.008281573498964745
    },
    {
     "coin": "CVC",
     "pair": "CVC-USD",
-    "times": 8.67236928828785,
-    "change": 0.09700176366843039
+    "times": 8.758980461588918,
+    "change": 0.09008710993494318
    },
    {
     "coin": "GROVE",
     "pair": "GROVE-USD",
-    "times": 7.691613438464042,
-    "change": 0.976470588235294
+    "times": 7.955206837277626,
+    "change": 1.0617283950617282
    },
    {
     "coin": "NEX",
     "pair": "NEX-USD",
-    "times": 7.614208684139928,
-    "change": 0.1794871794871793
+    "times": 7.690867981644144,
+    "change": 0.21052631578947367
    }
   ],
   "fresh": [],
